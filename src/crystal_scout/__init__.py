@@ -1,0 +1,1 @@
+"""Crystal Scout game package."""

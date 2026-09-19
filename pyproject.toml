@@ -1,0 +1,84 @@
+[project]
+name = "crystal-scout"
+version = "0.1.0"
+description = "Crystal Scout - educational Pygame project."
+readme = "ReadMe.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pygame==2.6.1",
+]
+
+[project.scripts]
+crystal-scout = "crystal_scout.main:main"
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.6.2,<5",
+    "pytest>=9.1.1,<10",
+    "pytest-cov>=7.1,<8",
+    "ruff>=0.16.8,<0.17",
+    "mypy>=2.3.1,<3",
+    "types-pyinstaller",
+]
+
+build = [
+    "pyinstaller>=6.22.3,<7",
+]
+
+audit = [
+    "pip-audit>=2.10.1,<3",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "RUF",
+]
+
+[tool.pytest.ini_options]
+addopts = [
+    "-ra",
+    "--strict-config",
+    "--strict-markers",
+    "--cov=crystal_scout",
+    "--cov-branch",
+    "--cov-report=term-missing",
+]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["crystal_scout"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]
+# fail_under = 80 -> Add later in next commits
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests", "scripts"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_return_any = true
+warn_unused_configs = true
+warn_unused_ignores = true
