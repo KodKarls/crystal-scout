@@ -1,14 +1,11 @@
 import pygame
 
+from crystal_scout.player import Player
 from crystal_scout.settings import (
     BACKGROUND_COLOR,
     FPS,
     GAME_TITLE,
     HEIGHT,
-    PLAYER_COLOR,
-    PLAYER_POSITION_X,
-    PLAYER_POSITION_Y,
-    PLAYER_SIZE,
     WIDTH,
 )
 
@@ -20,10 +17,9 @@ class Game:
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption(GAME_TITLE)
 
+        self.player = Player()
+
         self.clock = pygame.time.Clock()
-
-        self.player = pygame.Rect(PLAYER_POSITION_X, PLAYER_POSITION_Y, PLAYER_SIZE, PLAYER_SIZE)
-
         self.is_running = True
 
     def handle_events(self) -> None:
@@ -35,15 +31,19 @@ class Game:
 
     def draw(self) -> None:
         self.screen.fill(BACKGROUND_COLOR)
-        pygame.draw.rect(self.screen, PLAYER_COLOR, self.player)
+        self.player.draw(self.screen)
 
     def run(self) -> None:
         while self.is_running:
-            self.clock.tick(FPS)
+            dt = self.clock.tick(FPS) / 1000.0
+
             self.handle_events()
 
             if not self.is_running:
                 break
+
+            keys = pygame.key.get_pressed()
+            self.player.update(keys, dt)
 
             self.draw()
             pygame.display.flip()

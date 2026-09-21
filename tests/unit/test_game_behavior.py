@@ -5,7 +5,7 @@ import pygame
 import pytest
 
 from crystal_scout.game import Game
-from crystal_scout.settings import BACKGROUND_COLOR, PLAYER_COLOR
+from crystal_scout.settings import BACKGROUND_COLOR
 
 
 def make_game() -> Game:
@@ -65,18 +65,15 @@ def test_unrelated_event_does_not_stop_game(
     assert game.is_running is True
 
 
-def test_draw_renders_background_and_player(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_draw_renders_background_and_player() -> None:
     # Arrange
     game = make_game()
     game.screen = Mock()
     game.player = Mock()
-
-    draw_rect = Mock()
-    monkeypatch.setattr(pygame.draw, "rect", draw_rect)
 
     # Act
     game.draw()
 
     # Assert
     game.screen.fill.assert_called_once_with(BACKGROUND_COLOR)
-    draw_rect.assert_called_once_with(game.screen, PLAYER_COLOR, game.player)
+    game.player.draw.assert_called_once_with(game.screen)
