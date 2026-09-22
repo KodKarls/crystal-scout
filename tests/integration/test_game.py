@@ -1,9 +1,18 @@
 import pygame
 import pytest
 
+from crystal_scout.crystal import Crystal
 from crystal_scout.game import Game
 from crystal_scout.player import Player
-from crystal_scout.settings import GAME_TITLE, HEIGHT, WIDTH
+from crystal_scout.settings import (
+    BACKGROUND_COLOR,
+    CRYSTAL_COLOR,
+    GAME_TITLE,
+    HEIGHT,
+    PLAYER_COLOR,
+    POINTS_PER_CRYSTAL,
+    WIDTH,
+)
 
 
 @pytest.fixture
@@ -15,15 +24,22 @@ def game() -> Game:
     return instance
 
 
-def test_game_initializes_pygame_and_player(game: Game) -> None:
+def test_game_initializes_pygame_display(game: Game) -> None:
     # Arrange / Act / Assert
     assert pygame.get_init()
     assert pygame.display.get_init()
-
     assert game.screen.get_size() == (WIDTH, HEIGHT)
     assert pygame.display.get_caption()[0] == GAME_TITLE
 
+
+def test_game_creates_initial_world(game: Game) -> None:
+    # Arrange / Act / Assert
     assert isinstance(game.player, Player)
+
+    assert len(game.crystals) == 5
+    assert all(isinstance(crystal, Crystal) for crystal in game.crystals)
+
+    assert game.score == 0
     assert game.is_running is True
 
 
@@ -49,15 +65,42 @@ def test_escape_stops_game(game: Game) -> None:
     assert game.is_running is False
 
 
-def test_other_key_does_not_stop_game(game: Game) -> None:
+def test_game_collects_crystal_and_updates_score(game: Game) -> None:
     # Arrange
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    crystal = game.crystals[0]
+    game.player.position = pygame.Vector2(crystal.rect.topleft)
+    keys = pygame.key.get_pressed()
 
     # Act
-    game.handle_events()
+    game.update(0.0, keys)
 
     # Assert
-    assert game.is_running is True
+    assert crystal not in game.crystals
+    assert len(game.crystals) == 4
+    assert game.score == POINTS_PER_CRYSTAL
+
+
+def test_update_does_not_collect_crystal_without_collision(game: Game) -> None:
+    # Arrange
+    crystals_before = game.crystals.copy()
+    keys = pygame.key.get_pressed()
+
+    # Act
+    game.update(0.0, keys)
+
+    # Assert
+    assert game.crystals == crystals_before
+    assert game.score == 0
+
+
+def test_draw_renders_world(game: Game) -> None:
+    # Arrange / Act
+    game.draw()
+
+    # Assert
+    assert game.screen.get_at((WIDTH - 1, HEIGHT - 1))[:3] == BACKGROUND_COLOR
+    assert game.screen.get_at(game.player.rect.center)[:3] == PLAYER_COLOR
+    assert game.screen.get_at(game.crystals[0].rect.center)[:3] == CRYSTAL_COLOR
 
 
 def test_run_quits_pygame_after_normal_shutdown(game: Game) -> None:

@@ -1,11 +1,15 @@
 import pygame
 
+from crystal_scout.crystal import Crystal
 from crystal_scout.player import Player
 from crystal_scout.settings import (
     BACKGROUND_COLOR,
     FPS,
     GAME_TITLE,
     HEIGHT,
+    POINTS_PER_CRYSTAL,
+    POINTS_TEXT_COLOR,
+    POINTS_TEXT_SIZE,
     WIDTH,
 )
 
@@ -18,6 +22,16 @@ class Game:
         pygame.display.set_caption(GAME_TITLE)
 
         self.player = Player()
+        self.crystals = [
+            Crystal((130, 520)),
+            Crystal((330, 160)),
+            Crystal((520, 530)),
+            Crystal((810, 160)),
+            Crystal((880, 510)),
+        ]
+
+        self.score = 0
+        self.score_font = pygame.font.Font(None, POINTS_TEXT_SIZE)
 
         self.clock = pygame.time.Clock()
         self.is_running = True
@@ -29,8 +43,23 @@ class Game:
             ):
                 self.is_running = False
 
+    def update(self, dt: float, keys: pygame.key.ScancodeWrapper) -> None:
+        self.player.update(keys, dt)
+
+        for crystal in self.crystals.copy():
+            if crystal.collides_with(self.player.rect):
+                self.crystals.remove(crystal)
+                self.score += POINTS_PER_CRYSTAL
+
     def draw(self) -> None:
         self.screen.fill(BACKGROUND_COLOR)
+
+        text = self.score_font.render(f"Punkty: {self.score}", True, POINTS_TEXT_COLOR)
+        self.screen.blit(text, (20, 20))
+
+        for crystal in self.crystals:
+            crystal.draw(self.screen)
+
         self.player.draw(self.screen)
 
     def run(self) -> None:
@@ -43,7 +72,7 @@ class Game:
                 break
 
             keys = pygame.key.get_pressed()
-            self.player.update(keys, dt)
+            self.update(dt, keys)
 
             self.draw()
             pygame.display.flip()
