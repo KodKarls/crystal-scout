@@ -3,12 +3,14 @@ import pytest
 
 from crystal_scout.crystal import Crystal
 from crystal_scout.game import Game
+from crystal_scout.hud import Hud
 from crystal_scout.player import Player
 from crystal_scout.settings import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
     GAME_TITLE,
     HEIGHT,
+    HUD_BACKGROUND_COLOR,
     PLAYER_COLOR,
     POINTS_PER_CRYSTAL,
     WIDTH,
@@ -38,6 +40,9 @@ def test_game_creates_initial_world(game: Game) -> None:
 
     assert len(game.crystals) == 5
     assert all(isinstance(crystal, Crystal) for crystal in game.crystals)
+    assert game.total_crystals == 5
+
+    assert isinstance(game.hud, Hud)
 
     assert game.score == 0
     assert game.is_running is True
@@ -101,6 +106,7 @@ def test_draw_renders_world(game: Game) -> None:
     assert game.screen.get_at((WIDTH - 1, HEIGHT - 1))[:3] == BACKGROUND_COLOR
     assert game.screen.get_at(game.player.rect.center)[:3] == PLAYER_COLOR
     assert game.screen.get_at(game.crystals[0].rect.center)[:3] == CRYSTAL_COLOR
+    assert game.screen.get_at((WIDTH - 1, 0))[:3] == HUD_BACKGROUND_COLOR
 
 
 def test_run_quits_pygame_after_normal_shutdown(game: Game) -> None:

@@ -1,6 +1,7 @@
 import pygame
 
 from crystal_scout.crystal import Crystal
+from crystal_scout.hud import Hud
 from crystal_scout.player import Player
 from crystal_scout.settings import (
     BACKGROUND_COLOR,
@@ -8,8 +9,6 @@ from crystal_scout.settings import (
     GAME_TITLE,
     HEIGHT,
     POINTS_PER_CRYSTAL,
-    POINTS_TEXT_COLOR,
-    POINTS_TEXT_SIZE,
     WIDTH,
 )
 
@@ -22,6 +21,7 @@ class Game:
         pygame.display.set_caption(GAME_TITLE)
 
         self.player = Player()
+
         self.crystals = [
             Crystal((130, 520)),
             Crystal((330, 160)),
@@ -29,9 +29,10 @@ class Game:
             Crystal((810, 160)),
             Crystal((880, 510)),
         ]
+        self.total_crystals = len(self.crystals)
 
         self.score = 0
-        self.score_font = pygame.font.Font(None, POINTS_TEXT_SIZE)
+        self.hud = Hud()
 
         self.clock = pygame.time.Clock()
         self.is_running = True
@@ -54,13 +55,17 @@ class Game:
     def draw(self) -> None:
         self.screen.fill(BACKGROUND_COLOR)
 
-        text = self.score_font.render(f"Punkty: {self.score}", True, POINTS_TEXT_COLOR)
-        self.screen.blit(text, (20, 20))
-
         for crystal in self.crystals:
             crystal.draw(self.screen)
 
         self.player.draw(self.screen)
+
+        self.hud.draw(
+            self.screen,
+            score=self.score,
+            remaining_crystals=len(self.crystals),
+            total_crystals=self.total_crystals,
+        )
 
     def run(self) -> None:
         while self.is_running:

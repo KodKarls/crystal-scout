@@ -7,11 +7,11 @@ import pytest
 
 from crystal_scout.crystal import Crystal
 from crystal_scout.game import Game
+from crystal_scout.hud import Hud
 from crystal_scout.player import Player
 from crystal_scout.settings import (
     BACKGROUND_COLOR,
     POINTS_PER_CRYSTAL,
-    POINTS_TEXT_COLOR,
 )
 
 
@@ -164,30 +164,37 @@ def test_update_collects_multiple_colliding_crystals_in_one_frame() -> None:
     assert game.score == 2 * POINTS_PER_CRYSTAL
 
 
-def test_draw_renders_background_score_crystals_and_player() -> None:
+def test_draw_renders_background_crystals_player_and_hud() -> None:
     # Arrange
     game = make_game()
+
     screen = Mock()
-    score_font = Mock()
-    rendered_text = Mock()
-    score_font.render.return_value = rendered_text
     player = Mock(spec=Player)
     first_crystal = Mock(spec=Crystal)
     second_crystal = Mock(spec=Crystal)
+    hud = Mock(spec=Hud)
 
     game.screen = cast(pygame.Surface, screen)
-    game.score_font = cast(pygame.font.Font, score_font)
     game.score = 30
     game.player = cast(Player, player)
     game.crystals = cast(list[Crystal], [first_crystal, second_crystal])
+    game.total_crystals = 5
+    game.hud = cast(Hud, hud)
 
     # Act
     game.draw()
 
     # Assert
     screen.fill.assert_called_once_with(BACKGROUND_COLOR)
-    score_font.render.assert_called_once_with("Punkty: 30", True, POINTS_TEXT_COLOR)
-    screen.blit.assert_called_once_with(rendered_text, (20, 20))
+
     first_crystal.draw.assert_called_once_with(screen)
     second_crystal.draw.assert_called_once_with(screen)
+
     player.draw.assert_called_once_with(screen)
+
+    hud.draw.assert_called_once_with(
+        screen,
+        score=30,
+        remaining_crystals=2,
+        total_crystals=5,
+    )
