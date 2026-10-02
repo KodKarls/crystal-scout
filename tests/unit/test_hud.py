@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import pygame
 import pytest
 
-from crystal_scout.hud import Hud
+from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.settings import (
     HUD_BACKGROUND_COLOR,
     HUD_FONT_SIZE,

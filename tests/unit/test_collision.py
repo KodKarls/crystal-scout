@@ -1,7 +1,7 @@
 import pygame
 import pytest
 
-from crystal_scout.collision import CollisionSystem
+from crystal_scout.gameplay.collision import CollisionSystem
 
 
 def test_move_moves_freely_without_obstacle() -> None:

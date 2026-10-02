@@ -1,4 +1,4 @@
-from crystal_scout.game import Game
+from crystal_scout.pygame_app.app import Game
 
 
 def main() -> None:

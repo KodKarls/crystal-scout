@@ -1,11 +1,11 @@
 import pygame
 import pytest
 
-from crystal_scout.collision import CollisionSystem
 from crystal_scout.crystal import Crystal
-from crystal_scout.game import Game
-from crystal_scout.hud import Hud
+from crystal_scout.gameplay.collision import CollisionSystem
 from crystal_scout.player import Player
+from crystal_scout.pygame_app.app import Game
+from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.settings import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
