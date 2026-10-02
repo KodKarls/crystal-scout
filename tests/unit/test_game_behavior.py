@@ -7,6 +7,7 @@ import pytest
 
 from crystal_scout.crystal import Crystal
 from crystal_scout.gameplay.collision import CollisionSystem
+from crystal_scout.gameplay.model import GameState
 from crystal_scout.player import Player
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.hud import Hud
@@ -33,11 +34,9 @@ def make_game() -> Game:
     game = Game.__new__(Game)
     game.is_running = True
 
-    game.walls = []
-    game.wall_rects = []
+    game.state = GameState(crystals=[], walls=[])
 
     game.player_area = pygame.Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
-
     game.collision_system = cast(CollisionSystem, Mock(spec=CollisionSystem))
 
     return game
@@ -96,6 +95,7 @@ def test_unrelated_event_does_not_stop_game(
 def test_update_gets_player_movement_and_moves_through_collision_system() -> None:
     # Arrange
     game = make_game()
+
     player = Mock(spec=Player)
     player.position = pygame.Vector2(100, 100)
     player.rect = pygame.Rect(100, 100, 64, 64)
@@ -105,10 +105,15 @@ def test_update_gets_player_movement_and_moves_through_collision_system() -> Non
 
     collision_system = Mock(spec=CollisionSystem)
 
-    game.player = cast(Player, player)
+    wall = Mock(spec=Wall)
+    wall.rect = pygame.Rect(200, 100, 40, 200)
+
+    game.state.player = cast(Player, player)
+    game.state.walls = cast(list[Wall], [wall])
     game.collision_system = cast(CollisionSystem, collision_system)
-    game.crystals = []
-    game.score = 0
+    game.state.crystals = []
+    game.state.score = 0
+
     keys = fake_keys()
     dt = 0.02
 
@@ -122,7 +127,7 @@ def test_update_gets_player_movement_and_moves_through_collision_system() -> Non
         position=player.position,
         rect=player.rect,
         movement=movement,
-        obstacles=game.wall_rects,
+        obstacles=[wall.rect],
         bounds=game.player_area,
     )
 
@@ -139,9 +144,9 @@ def test_update_collects_colliding_crystal_and_adds_points() -> None:
     crystal = Mock(spec=Crystal)
     crystal.collides_with.return_value = True
 
-    game.player = cast(Player, player)
-    game.crystals = cast(list[Crystal], [crystal])
-    game.score = 0
+    game.state.player = cast(Player, player)
+    game.state.crystals = cast(list[Crystal], [crystal])
+    game.state.score = 0
 
     # Act
     game.update(0.02, fake_keys())
@@ -149,8 +154,8 @@ def test_update_collects_colliding_crystal_and_adds_points() -> None:
     # Assert
     crystal.collides_with.assert_called_once_with(player.rect)
 
-    assert game.crystals == []
-    assert game.score == POINTS_PER_CRYSTAL
+    assert game.state.crystals == []
+    assert game.state.score == POINTS_PER_CRYSTAL
 
 
 def test_update_keeps_non_colliding_crystal_and_score() -> None:
@@ -165,9 +170,9 @@ def test_update_keeps_non_colliding_crystal_and_score() -> None:
     crystal = Mock(spec=Crystal)
     crystal.collides_with.return_value = False
 
-    game.player = cast(Player, player)
-    game.crystals = cast(list[Crystal], [crystal])
-    game.score = 0
+    game.state.player = cast(Player, player)
+    game.state.crystals = cast(list[Crystal], [crystal])
+    game.state.score = 0
 
     # Act
     game.update(0.02, fake_keys())
@@ -175,8 +180,8 @@ def test_update_keeps_non_colliding_crystal_and_score() -> None:
     # Assert
     crystal.collides_with.assert_called_once_with(player.rect)
 
-    assert game.crystals == [crystal]
-    assert game.score == 0
+    assert game.state.crystals == [crystal]
+    assert game.state.score == 0
 
 
 def test_update_collects_multiple_colliding_crystals_in_one_frame() -> None:
@@ -194,16 +199,16 @@ def test_update_collects_multiple_colliding_crystals_in_one_frame() -> None:
     second_crystal = Mock(spec=Crystal)
     second_crystal.collides_with.return_value = True
 
-    game.player = cast(Player, player)
-    game.crystals = cast(list[Crystal], [first_crystal, second_crystal])
-    game.score = 0
+    game.state.player = cast(Player, player)
+    game.state.crystals = cast(list[Crystal], [first_crystal, second_crystal])
+    game.state.score = 0
 
     # Act
     game.update(0.02, fake_keys())
 
     # Assert
-    assert game.crystals == []
-    assert game.score == 2 * POINTS_PER_CRYSTAL
+    assert game.state.crystals == []
+    assert game.state.score == 2 * POINTS_PER_CRYSTAL
 
 
 def test_draw_renders_background_crystals_walls_player_and_hud() -> None:
@@ -224,15 +229,12 @@ def test_draw_renders_background_crystals_walls_player_and_hud() -> None:
 
     game.screen = cast(pygame.Surface, screen)
 
-    game.score = 30
-
-    game.player = cast(Player, player)
-
-    game.crystals = cast(list[Crystal], [first_crystal, second_crystal])
-
-    game.walls = cast(list[Wall], [first_wall, second_wall])
-
-    game.total_crystals = 5
+    game.state = GameState(
+        player=cast(Player, player),
+        crystals=cast(list[Crystal], [first_crystal, second_crystal]),
+        walls=cast(list[Wall], [first_wall, second_wall]),
+        score=30,
+    )
     game.hud = cast(Hud, hud)
 
     # Act
@@ -253,5 +255,5 @@ def test_draw_renders_background_crystals_walls_player_and_hud() -> None:
         screen,
         score=30,
         remaining_crystals=2,
-        total_crystals=5,
+        total_crystals=2,
     )
