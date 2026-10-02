@@ -1,5 +1,6 @@
 import pygame
 
+from crystal_scout.collision import CollisionSystem
 from crystal_scout.crystal import Crystal
 from crystal_scout.hud import Hud
 from crystal_scout.player import Player
@@ -8,9 +9,11 @@ from crystal_scout.settings import (
     FPS,
     GAME_TITLE,
     HEIGHT,
+    HUD_HEIGHT,
     POINTS_PER_CRYSTAL,
     WIDTH,
 )
+from crystal_scout.wall import Wall
 
 
 class Game:
@@ -31,6 +34,18 @@ class Game:
         ]
         self.total_crystals = len(self.crystals)
 
+        self.walls = [
+            Wall((220, 170), (40, 290)),
+            Wall((430, 80), (40, 210)),
+            Wall((640, 330), (180, 40)),
+        ]
+        self.total_walls = len(self.walls)
+        self.wall_rects = [wall.rect for wall in self.walls]
+
+        self.player_area = pygame.Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
+
+        self.collision_system = CollisionSystem()
+
         self.score = 0
         self.hud = Hud()
 
@@ -45,7 +60,15 @@ class Game:
                 self.is_running = False
 
     def update(self, dt: float, keys: pygame.key.ScancodeWrapper) -> None:
-        self.player.update(keys, dt)
+        movement = self.player.get_movement(keys, dt)
+
+        self.collision_system.move(
+            position=self.player.position,
+            rect=self.player.rect,
+            movement=movement,
+            obstacles=self.wall_rects,
+            bounds=self.player_area,
+        )
 
         for crystal in self.crystals.copy():
             if crystal.collides_with(self.player.rect):
@@ -57,6 +80,9 @@ class Game:
 
         for crystal in self.crystals:
             crystal.draw(self.screen)
+
+        for wall in self.walls:
+            wall.draw(self.screen)
 
         self.player.draw(self.screen)
 

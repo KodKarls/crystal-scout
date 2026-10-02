@@ -6,14 +6,11 @@ import pytest
 
 from crystal_scout.player import Player
 from crystal_scout.settings import (
-    HEIGHT,
-    HUD_HEIGHT,
     MAX_MOVE_DT,
     PLAYER_COLOR,
     PLAYER_POSITION,
     PLAYER_SIZE,
     PLAYER_SPEED,
-    WIDTH,
 )
 
 
@@ -62,20 +59,21 @@ def test_player_accepts_custom_position() -> None:
 )
 def test_player_moves_in_cardinal_direction(key: int, expected_direction: tuple[int, int]) -> None:
     # Arrange
-    player = Player((300, 300))
+    player = Player()
     dt = 0.02
 
     # Act
-    player.update(keys(key), dt)
-
-    distance = PLAYER_SPEED * dt
-
-    expected_x = 300 + expected_direction[0] * distance
-    expected_y = 300 + expected_direction[1] * distance
+    movement = player.get_movement(keys(key), dt)
 
     # Assert
-    assert player.position.x == pytest.approx(expected_x)
-    assert player.position.y == pytest.approx(expected_y)
+    distance = PLAYER_SPEED * dt
+
+    assert tuple(movement) == pytest.approx(
+        (
+            expected_direction[0] * distance,
+            expected_direction[1] * distance,
+        )
+    )
 
 
 @pytest.mark.parametrize(
@@ -87,115 +85,50 @@ def test_player_moves_in_cardinal_direction(key: int, expected_direction: tuple[
 )
 def test_opposite_keys_cancel_each_other(pressed_keys: tuple[int, int]) -> None:
     # Arrange
-    player = Player((300, 300))
-    start = player.position.copy()
+    player = Player()
 
     # Act
-    player.update(keys(*pressed_keys), 0.02)
+    movement = player.get_movement(keys(*pressed_keys), 0.02)
 
     # Assert
-    assert player.position == start
+    assert tuple(movement) == pytest.approx((0, 0))
 
 
 def test_diagonal_movement_is_not_faster() -> None:
     # Arrange
-    start = pygame.Vector2(300, 300)
-
-    straight_player = Player((300, 300))
-    diagonal_player = Player((300, 300))
-
+    player = Player()
     dt = 0.02
 
     # Act
-    straight_player.update(keys(pygame.K_d), dt)
-    diagonal_player.update(keys(pygame.K_d, pygame.K_s), dt)
-
-    straight_distance = straight_player.position.distance_to(start)
-    diagonal_distance = diagonal_player.position.distance_to(start)
+    straight_movement = player.get_movement(keys(pygame.K_d), dt)
+    diagonal_movement = player.get_movement(keys(pygame.K_d, pygame.K_s), dt)
 
     # Assert
-    assert diagonal_distance == pytest.approx(straight_distance)
+    assert diagonal_movement.length() == pytest.approx(straight_movement.length())
 
 
 def test_movement_scales_with_dt() -> None:
     # Arrange
-    short_frame_player = Player((300, 300))
-    long_frame_player = Player((300, 300))
+    player = Player()
 
     # Act
-    short_frame_player.update(keys(pygame.K_d), 0.01)
-    long_frame_player.update(keys(pygame.K_d), 0.02)
-
-    short_distance = short_frame_player.position.x - 300
-    long_distance = long_frame_player.position.x - 300
+    short_movement = player.get_movement(keys(pygame.K_d), 0.01)
+    long_movement = player.get_movement(keys(pygame.K_d), 0.02)
 
     # Assert
-    assert long_distance == pytest.approx(short_distance * 2)
+    assert long_movement.x == pytest.approx(short_movement.x * 2)
 
 
 def test_dt_is_limited_by_max_move_dt() -> None:
     # Arrange
-    capped_player = Player((300, 300))
-    huge_dt_player = Player((300, 300))
+    player = Player()
 
     # Act
-    capped_player.update(keys(pygame.K_d), MAX_MOVE_DT)
-
-    huge_dt_player.update(keys(pygame.K_d), MAX_MOVE_DT * 10)
-
-    # Assert
-    assert huge_dt_player.position == capped_player.position
-
-
-@pytest.mark.parametrize(
-    ("position", "key", "expected_position"),
-    [
-        (
-            (1, 200),
-            pygame.K_a,
-            (0, 200),
-        ),
-        (
-            (WIDTH - PLAYER_SIZE - 1, 200),
-            pygame.K_d,
-            (WIDTH - PLAYER_SIZE, 200),
-        ),
-        (
-            (200, HUD_HEIGHT + 1),
-            pygame.K_w,
-            (200, HUD_HEIGHT),
-        ),
-        (
-            (200, HEIGHT - PLAYER_SIZE - 1),
-            pygame.K_s,
-            (200, HEIGHT - PLAYER_SIZE),
-        ),
-    ],
-)
-def test_player_stays_inside_play_area(
-    position: tuple[int, int], key: int, expected_position: tuple[int, int]
-) -> None:
-    # Arrange
-    player = Player(position)
-
-    # Act
-    player.update(keys(key), MAX_MOVE_DT)
+    capped_movement = player.get_movement(keys(pygame.K_d), MAX_MOVE_DT)
+    huge_dt_movement = player.get_movement(keys(pygame.K_d), MAX_MOVE_DT * 10)
 
     # Assert
-    assert tuple(player.position) == pytest.approx(expected_position)
-
-
-def test_rect_follows_precise_position() -> None:
-    # Arrange
-    player = Player((64, 112))
-
-    # Act
-    player.update(keys(pygame.K_d), 0.003)
-
-    # Assert
-    assert player.position.x == pytest.approx(64.6)
-    assert player.rect.x == round(player.position.x)
-    assert player.rect.y == round(player.position.y)
+    assert tuple(huge_dt_movement) == pytest.approx(tuple(capped_movement))
 
 
 def test_player_draws_its_rect(monkeypatch: pytest.MonkeyPatch) -> None:

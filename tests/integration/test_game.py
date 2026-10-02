@@ -1,6 +1,7 @@
 import pygame
 import pytest
 
+from crystal_scout.collision import CollisionSystem
 from crystal_scout.crystal import Crystal
 from crystal_scout.game import Game
 from crystal_scout.hud import Hud
@@ -13,8 +14,10 @@ from crystal_scout.settings import (
     HUD_BACKGROUND_COLOR,
     PLAYER_COLOR,
     POINTS_PER_CRYSTAL,
+    WALL_COLOR,
     WIDTH,
 )
+from crystal_scout.wall import Wall
 
 
 @pytest.fixture
@@ -41,6 +44,11 @@ def test_game_creates_initial_world(game: Game) -> None:
     assert len(game.crystals) == 5
     assert all(isinstance(crystal, Crystal) for crystal in game.crystals)
     assert game.total_crystals == 5
+
+    assert len(game.walls) == 3
+    assert all(isinstance(wall, Wall) for wall in game.walls)
+
+    assert isinstance(game.collision_system, CollisionSystem)
 
     assert isinstance(game.hud, Hud)
 
@@ -74,6 +82,7 @@ def test_game_collects_crystal_and_updates_score(game: Game) -> None:
     # Arrange
     crystal = game.crystals[0]
     game.player.position = pygame.Vector2(crystal.rect.topleft)
+    game.player.rect.topleft = crystal.rect.topleft
     keys = pygame.key.get_pressed()
 
     # Act
@@ -106,6 +115,7 @@ def test_draw_renders_world(game: Game) -> None:
     assert game.screen.get_at((WIDTH - 1, HEIGHT - 1))[:3] == BACKGROUND_COLOR
     assert game.screen.get_at(game.player.rect.center)[:3] == PLAYER_COLOR
     assert game.screen.get_at(game.crystals[0].rect.center)[:3] == CRYSTAL_COLOR
+    assert game.screen.get_at(game.walls[0].rect.center)[:3] == WALL_COLOR
     assert game.screen.get_at((WIDTH - 1, 0))[:3] == HUD_BACKGROUND_COLOR
 
 
