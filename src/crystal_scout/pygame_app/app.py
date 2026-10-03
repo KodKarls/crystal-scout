@@ -2,7 +2,9 @@ import pygame
 
 from crystal_scout.gameplay.collision import CollisionSystem
 from crystal_scout.gameplay.model import GameState
+from crystal_scout.player import PlayerInput
 from crystal_scout.pygame_app.hud import Hud
+from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.settings import (
     BACKGROUND_COLOR,
     FPS,
@@ -37,8 +39,8 @@ class Game:
             ):
                 self.is_running = False
 
-    def update(self, dt: float, keys: pygame.key.ScancodeWrapper) -> None:
-        movement = self.state.player.get_movement(keys, dt)
+    def update(self, dt: float, player_input: PlayerInput) -> None:
+        movement = self.state.player.get_movement(player_input, dt)
 
         self.collision_system.move(
             position=self.state.player.position,
@@ -80,8 +82,8 @@ class Game:
             if not self.is_running:
                 break
 
-            keys = pygame.key.get_pressed()
-            self.update(dt, keys)
+            player_input = read_player_input()
+            self.update(dt, player_input)
 
             self.draw()
             pygame.display.flip()

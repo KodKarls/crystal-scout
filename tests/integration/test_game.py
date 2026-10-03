@@ -4,7 +4,7 @@ import pytest
 from crystal_scout.crystal import Crystal
 from crystal_scout.gameplay.collision import CollisionSystem
 from crystal_scout.gameplay.model import GameState
-from crystal_scout.player import Player
+from crystal_scout.player import Player, PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.settings import (
@@ -85,10 +85,9 @@ def test_game_collects_crystal_and_updates_score(game: Game) -> None:
     crystal = game.state.crystals[0]
     game.state.player.position = pygame.Vector2(crystal.rect.topleft)
     game.state.player.rect.topleft = crystal.rect.topleft
-    keys = pygame.key.get_pressed()
 
     # Act
-    game.update(0.0, keys)
+    game.update(0.0, PlayerInput())
 
     # Assert
     assert crystal not in game.state.crystals
@@ -99,10 +98,9 @@ def test_game_collects_crystal_and_updates_score(game: Game) -> None:
 def test_update_does_not_collect_crystal_without_collision(game: Game) -> None:
     # Arrange
     crystals_before = game.state.crystals.copy()
-    keys = pygame.key.get_pressed()
 
     # Act
-    game.update(0.0, keys)
+    game.update(0.0, PlayerInput())
 
     # Assert
     assert game.state.crystals == crystals_before

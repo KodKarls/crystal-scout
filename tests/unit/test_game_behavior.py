@@ -8,7 +8,7 @@ import pytest
 from crystal_scout.crystal import Crystal
 from crystal_scout.gameplay.collision import CollisionSystem
 from crystal_scout.gameplay.model import GameState
-from crystal_scout.player import Player
+from crystal_scout.player import Player, PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.settings import (
@@ -19,15 +19,6 @@ from crystal_scout.settings import (
     WIDTH,
 )
 from crystal_scout.wall import Wall
-
-
-class FakeKeys:
-    def __getitem__(self, key: int) -> bool:
-        return False
-
-
-def fake_keys() -> pygame.key.ScancodeWrapper:
-    return cast(pygame.key.ScancodeWrapper, cast(object, FakeKeys()))
 
 
 def make_game() -> Game:
@@ -114,14 +105,14 @@ def test_update_gets_player_movement_and_moves_through_collision_system() -> Non
     game.state.crystals = []
     game.state.score = 0
 
-    keys = fake_keys()
+    player_input = PlayerInput(move_x=1)
     dt = 0.02
 
     # Act
-    game.update(dt, keys)
+    game.update(dt, player_input)
 
     # Assert
-    player.get_movement.assert_called_once_with(keys, dt)
+    player.get_movement.assert_called_once_with(player_input, dt)
 
     collision_system.move.assert_called_once_with(
         position=player.position,
@@ -149,7 +140,7 @@ def test_update_collects_colliding_crystal_and_adds_points() -> None:
     game.state.score = 0
 
     # Act
-    game.update(0.02, fake_keys())
+    game.update(0.02, PlayerInput())
 
     # Assert
     crystal.collides_with.assert_called_once_with(player.rect)
@@ -175,7 +166,7 @@ def test_update_keeps_non_colliding_crystal_and_score() -> None:
     game.state.score = 0
 
     # Act
-    game.update(0.02, fake_keys())
+    game.update(0.02, PlayerInput())
 
     # Assert
     crystal.collides_with.assert_called_once_with(player.rect)
@@ -204,7 +195,7 @@ def test_update_collects_multiple_colliding_crystals_in_one_frame() -> None:
     game.state.score = 0
 
     # Act
-    game.update(0.02, fake_keys())
+    game.update(0.02, PlayerInput())
 
     # Assert
     assert game.state.crystals == []

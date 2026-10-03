@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import pygame
 
 from crystal_scout.settings import (
@@ -9,22 +11,19 @@ from crystal_scout.settings import (
 )
 
 
+@dataclass(frozen=True)
+class PlayerInput:
+    move_x: int = 0
+    move_y: int = 0
+
+
 class Player:
     def __init__(self, position: tuple[int, int] = PLAYER_POSITION) -> None:
         self.position = pygame.Vector2(position)
         self.rect = pygame.Rect(position, (PLAYER_SIZE, PLAYER_SIZE))
 
-    def get_movement(self, keys: pygame.key.ScancodeWrapper, dt: float) -> pygame.Vector2:
-        direction = pygame.Vector2()
-
-        if keys[pygame.K_a]:
-            direction.x -= 1
-        if keys[pygame.K_d]:
-            direction.x += 1
-        if keys[pygame.K_w]:
-            direction.y -= 1
-        if keys[pygame.K_s]:
-            direction.y += 1
+    def get_movement(self, player_input: PlayerInput, dt: float) -> pygame.Vector2:
+        direction = pygame.Vector2(player_input.move_x, player_input.move_y)
 
         if direction.length_squared() > 0:
             direction = direction.normalize()

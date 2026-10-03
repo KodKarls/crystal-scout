@@ -1,10 +1,9 @@
-from typing import cast
 from unittest.mock import Mock
 
 import pygame
 import pytest
 
-from crystal_scout.player import Player
+from crystal_scout.player import Player, PlayerInput
 from crystal_scout.settings import (
     MAX_MOVE_DT,
     PLAYER_COLOR,
@@ -12,18 +11,6 @@ from crystal_scout.settings import (
     PLAYER_SIZE,
     PLAYER_SPEED,
 )
-
-
-class FakeKeys:
-    def __init__(self, *pressed_keys: int) -> None:
-        self.pressed_keys = set(pressed_keys)
-
-    def __getitem__(self, key: int) -> bool:
-        return key in self.pressed_keys
-
-
-def keys(*pressed_keys: int) -> pygame.key.ScancodeWrapper:
-    return cast(pygame.key.ScancodeWrapper, cast(object, FakeKeys(*pressed_keys)))
 
 
 def test_player_initializes_at_default_position() -> None:
@@ -49,21 +36,23 @@ def test_player_accepts_custom_position() -> None:
 
 
 @pytest.mark.parametrize(
-    ("key", "expected_direction"),
+    ("player_input", "expected_direction"),
     [
-        (pygame.K_a, (-1, 0)),
-        (pygame.K_d, (1, 0)),
-        (pygame.K_w, (0, -1)),
-        (pygame.K_s, (0, 1)),
+        (PlayerInput(move_x=-1), (-1, 0)),
+        (PlayerInput(move_x=1), (1, 0)),
+        (PlayerInput(move_y=-1), (0, -1)),
+        (PlayerInput(move_y=1), (0, 1)),
     ],
 )
-def test_player_moves_in_cardinal_direction(key: int, expected_direction: tuple[int, int]) -> None:
+def test_player_moves_in_cardinal_direction(
+    player_input: PlayerInput, expected_direction: tuple[int, int]
+) -> None:
     # Arrange
     player = Player()
     dt = 0.02
 
     # Act
-    movement = player.get_movement(keys(key), dt)
+    movement = player.get_movement(player_input, dt)
 
     # Assert
     distance = PLAYER_SPEED * dt
@@ -76,19 +65,12 @@ def test_player_moves_in_cardinal_direction(key: int, expected_direction: tuple[
     )
 
 
-@pytest.mark.parametrize(
-    "pressed_keys",
-    [
-        (pygame.K_a, pygame.K_d),
-        (pygame.K_w, pygame.K_s),
-    ],
-)
-def test_opposite_keys_cancel_each_other(pressed_keys: tuple[int, int]) -> None:
+def test_player_does_not_move_without_input() -> None:
     # Arrange
     player = Player()
 
     # Act
-    movement = player.get_movement(keys(*pressed_keys), 0.02)
+    movement = player.get_movement(PlayerInput(), 0.02)
 
     # Assert
     assert tuple(movement) == pytest.approx((0, 0))
@@ -100,8 +82,8 @@ def test_diagonal_movement_is_not_faster() -> None:
     dt = 0.02
 
     # Act
-    straight_movement = player.get_movement(keys(pygame.K_d), dt)
-    diagonal_movement = player.get_movement(keys(pygame.K_d, pygame.K_s), dt)
+    straight_movement = player.get_movement(PlayerInput(move_x=1), dt)
+    diagonal_movement = player.get_movement(PlayerInput(move_x=1, move_y=1), dt)
 
     # Assert
     assert diagonal_movement.length() == pytest.approx(straight_movement.length())
@@ -110,10 +92,11 @@ def test_diagonal_movement_is_not_faster() -> None:
 def test_movement_scales_with_dt() -> None:
     # Arrange
     player = Player()
+    player_input = PlayerInput(move_x=1)
 
     # Act
-    short_movement = player.get_movement(keys(pygame.K_d), 0.01)
-    long_movement = player.get_movement(keys(pygame.K_d), 0.02)
+    short_movement = player.get_movement(player_input, 0.01)
+    long_movement = player.get_movement(player_input, 0.02)
 
     # Assert
     assert long_movement.x == pytest.approx(short_movement.x * 2)
@@ -122,10 +105,11 @@ def test_movement_scales_with_dt() -> None:
 def test_dt_is_limited_by_max_move_dt() -> None:
     # Arrange
     player = Player()
+    player_input = PlayerInput(move_x=1)
 
     # Act
-    capped_movement = player.get_movement(keys(pygame.K_d), MAX_MOVE_DT)
-    huge_dt_movement = player.get_movement(keys(pygame.K_d), MAX_MOVE_DT * 10)
+    capped_movement = player.get_movement(player_input, MAX_MOVE_DT)
+    huge_dt_movement = player.get_movement(player_input, MAX_MOVE_DT * 10)
 
     # Assert
     assert tuple(huge_dt_movement) == pytest.approx(tuple(capped_movement))
