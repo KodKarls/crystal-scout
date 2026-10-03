@@ -1,0 +1,29 @@
+import pygame
+
+from crystal_scout.gameplay.collision import CollisionSystem
+from crystal_scout.gameplay.model import GameState
+from crystal_scout.player import PlayerInput
+from crystal_scout.settings import POINTS_PER_CRYSTAL
+
+
+class GameplaySimulation:
+    def __init__(self, state: GameState, player_bounds: pygame.Rect) -> None:
+        self.state = state
+        self.player_bounds = player_bounds
+        self.collision_system = CollisionSystem()
+
+    def update(self, dt: float, player_input: PlayerInput) -> None:
+        movement = self.state.player.get_movement(player_input, dt)
+
+        self.collision_system.move(
+            position=self.state.player.position,
+            rect=self.state.player.rect,
+            movement=movement,
+            obstacles=[wall.rect for wall in self.state.walls],
+            bounds=self.player_bounds,
+        )
+
+        for crystal in self.state.crystals.copy():
+            if crystal.collides_with(self.state.player.rect):
+                self.state.crystals.remove(crystal)
+                self.state.score += POINTS_PER_CRYSTAL

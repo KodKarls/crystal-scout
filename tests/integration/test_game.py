@@ -2,8 +2,8 @@ import pygame
 import pytest
 
 from crystal_scout.crystal import Crystal
-from crystal_scout.gameplay.collision import CollisionSystem
 from crystal_scout.gameplay.model import GameState
+from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import Player, PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.hud import Hud
@@ -50,7 +50,8 @@ def test_game_creates_initial_world(game: Game) -> None:
     assert len(game.state.walls) == 3
     assert all(isinstance(wall, Wall) for wall in game.state.walls)
 
-    assert isinstance(game.collision_system, CollisionSystem)
+    assert isinstance(game.simulation, GameplaySimulation)
+    assert game.simulation.state is game.state
 
     assert isinstance(game.hud, Hud)
 

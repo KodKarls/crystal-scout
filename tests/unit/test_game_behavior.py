@@ -6,30 +6,20 @@ import pygame
 import pytest
 
 from crystal_scout.crystal import Crystal
-from crystal_scout.gameplay.collision import CollisionSystem
 from crystal_scout.gameplay.model import GameState
+from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import Player, PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.hud import Hud
-from crystal_scout.settings import (
-    BACKGROUND_COLOR,
-    HEIGHT,
-    HUD_HEIGHT,
-    POINTS_PER_CRYSTAL,
-    WIDTH,
-)
+from crystal_scout.settings import BACKGROUND_COLOR
 from crystal_scout.wall import Wall
 
 
 def make_game() -> Game:
     game = Game.__new__(Game)
     game.is_running = True
-
     game.state = GameState(crystals=[], walls=[])
-
-    game.player_area = pygame.Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
-    game.collision_system = cast(CollisionSystem, Mock(spec=CollisionSystem))
-
+    game.simulation = cast(GameplaySimulation, Mock(spec=GameplaySimulation))
     return game
 
 
@@ -83,27 +73,12 @@ def test_unrelated_event_does_not_stop_game(
     assert game.is_running is True
 
 
-def test_update_gets_player_movement_and_moves_through_collision_system() -> None:
+def test_update_delegates_to_gameplay_simulation() -> None:
     # Arrange
     game = make_game()
 
-    player = Mock(spec=Player)
-    player.position = pygame.Vector2(100, 100)
-    player.rect = pygame.Rect(100, 100, 64, 64)
-
-    movement = pygame.Vector2(4, 0)
-    player.get_movement.return_value = movement
-
-    collision_system = Mock(spec=CollisionSystem)
-
-    wall = Mock(spec=Wall)
-    wall.rect = pygame.Rect(200, 100, 40, 200)
-
-    game.state.player = cast(Player, player)
-    game.state.walls = cast(list[Wall], [wall])
-    game.collision_system = cast(CollisionSystem, collision_system)
-    game.state.crystals = []
-    game.state.score = 0
+    simulation = Mock(spec=GameplaySimulation)
+    game.simulation = cast(GameplaySimulation, simulation)
 
     player_input = PlayerInput(move_x=1)
     dt = 0.02
@@ -112,94 +87,7 @@ def test_update_gets_player_movement_and_moves_through_collision_system() -> Non
     game.update(dt, player_input)
 
     # Assert
-    player.get_movement.assert_called_once_with(player_input, dt)
-
-    collision_system.move.assert_called_once_with(
-        position=player.position,
-        rect=player.rect,
-        movement=movement,
-        obstacles=[wall.rect],
-        bounds=game.player_area,
-    )
-
-
-def test_update_collects_colliding_crystal_and_adds_points() -> None:
-    # Arrange
-    game = make_game()
-
-    player = Mock(spec=Player)
-    player.position = pygame.Vector2(100, 100)
-    player.rect = pygame.Rect(100, 100, 64, 64)
-    player.get_movement.return_value = pygame.Vector2()
-
-    crystal = Mock(spec=Crystal)
-    crystal.collides_with.return_value = True
-
-    game.state.player = cast(Player, player)
-    game.state.crystals = cast(list[Crystal], [crystal])
-    game.state.score = 0
-
-    # Act
-    game.update(0.02, PlayerInput())
-
-    # Assert
-    crystal.collides_with.assert_called_once_with(player.rect)
-
-    assert game.state.crystals == []
-    assert game.state.score == POINTS_PER_CRYSTAL
-
-
-def test_update_keeps_non_colliding_crystal_and_score() -> None:
-    # Arrange
-    game = make_game()
-
-    player = Mock(spec=Player)
-    player.position = pygame.Vector2(100, 100)
-    player.rect = pygame.Rect(100, 100, 64, 64)
-    player.get_movement.return_value = pygame.Vector2()
-
-    crystal = Mock(spec=Crystal)
-    crystal.collides_with.return_value = False
-
-    game.state.player = cast(Player, player)
-    game.state.crystals = cast(list[Crystal], [crystal])
-    game.state.score = 0
-
-    # Act
-    game.update(0.02, PlayerInput())
-
-    # Assert
-    crystal.collides_with.assert_called_once_with(player.rect)
-
-    assert game.state.crystals == [crystal]
-    assert game.state.score == 0
-
-
-def test_update_collects_multiple_colliding_crystals_in_one_frame() -> None:
-    # Arrange
-    game = make_game()
-
-    player = Mock(spec=Player)
-    player.position = pygame.Vector2(100, 100)
-    player.rect = pygame.Rect(100, 100, 64, 64)
-    player.get_movement.return_value = pygame.Vector2()
-
-    first_crystal = Mock(spec=Crystal)
-    first_crystal.collides_with.return_value = True
-
-    second_crystal = Mock(spec=Crystal)
-    second_crystal.collides_with.return_value = True
-
-    game.state.player = cast(Player, player)
-    game.state.crystals = cast(list[Crystal], [first_crystal, second_crystal])
-    game.state.score = 0
-
-    # Act
-    game.update(0.02, PlayerInput())
-
-    # Assert
-    assert game.state.crystals == []
-    assert game.state.score == 2 * POINTS_PER_CRYSTAL
+    simulation.update.assert_called_once_with(dt, player_input)
 
 
 def test_draw_renders_background_crystals_walls_player_and_hud() -> None:

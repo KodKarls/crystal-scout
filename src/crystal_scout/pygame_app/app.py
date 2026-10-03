@@ -1,7 +1,7 @@
 import pygame
 
-from crystal_scout.gameplay.collision import CollisionSystem
 from crystal_scout.gameplay.model import GameState
+from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import PlayerInput
 from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.pygame_app.input import read_player_input
@@ -11,7 +11,6 @@ from crystal_scout.settings import (
     GAME_TITLE,
     HEIGHT,
     HUD_HEIGHT,
-    POINTS_PER_CRYSTAL,
     WIDTH,
 )
 
@@ -24,9 +23,9 @@ class Game:
         pygame.display.set_caption(GAME_TITLE)
 
         self.state = GameState()
-        self.player_area = pygame.Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
+        player_bounds = pygame.Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
+        self.simulation = GameplaySimulation(self.state, player_bounds)
 
-        self.collision_system = CollisionSystem()
         self.hud = Hud()
 
         self.clock = pygame.time.Clock()
@@ -40,20 +39,7 @@ class Game:
                 self.is_running = False
 
     def update(self, dt: float, player_input: PlayerInput) -> None:
-        movement = self.state.player.get_movement(player_input, dt)
-
-        self.collision_system.move(
-            position=self.state.player.position,
-            rect=self.state.player.rect,
-            movement=movement,
-            obstacles=[wall.rect for wall in self.state.walls],
-            bounds=self.player_area,
-        )
-
-        for crystal in self.state.crystals.copy():
-            if crystal.collides_with(self.state.player.rect):
-                self.state.crystals.remove(crystal)
-                self.state.score += POINTS_PER_CRYSTAL
+        self.simulation.update(dt, player_input)
 
     def draw(self) -> None:
         self.screen.fill(BACKGROUND_COLOR)
