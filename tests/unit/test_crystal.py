@@ -1,11 +1,7 @@
-from typing import cast
-from unittest.mock import Mock
-
 import pygame
-import pytest
 
 from crystal_scout.crystal import Crystal
-from crystal_scout.settings import CRYSTAL_COLOR, CRYSTAL_SIZE
+from crystal_scout.settings import CRYSTAL_SIZE
 
 
 def test_crystal_initializes_centered_at_position() -> None:
@@ -42,25 +38,3 @@ def test_crystal_detects_missing_collision() -> None:
 
     # Assert
     assert collides is False
-
-
-def test_crystal_draws_diamond(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Arrange
-    crystal = Crystal((100, 100))
-    screen = Mock()
-    draw_polygon = Mock()
-
-    monkeypatch.setattr(pygame.draw, "polygon", draw_polygon)
-
-    expected_points = [
-        crystal.rect.midtop,
-        crystal.rect.midright,
-        crystal.rect.midbottom,
-        crystal.rect.midleft,
-    ]
-
-    # Act
-    crystal.draw(cast(pygame.Surface, screen))
-
-    # Assert
-    draw_polygon.assert_called_once_with(screen, CRYSTAL_COLOR, expected_points)

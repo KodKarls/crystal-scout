@@ -4,7 +4,6 @@ import pygame
 
 from crystal_scout.settings import (
     MAX_MOVE_DT,
-    PLAYER_COLOR,
     PLAYER_POSITION,
     PLAYER_SIZE,
     PLAYER_SPEED,
@@ -29,6 +28,3 @@ class Player:
             direction = direction.normalize()
 
         return direction * PLAYER_SPEED * min(dt, MAX_MOVE_DT)
-
-    def draw(self, screen: pygame.Surface) -> None:
-        pygame.draw.rect(screen, PLAYER_COLOR, self.rect)

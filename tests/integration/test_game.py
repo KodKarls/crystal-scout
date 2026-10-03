@@ -7,6 +7,7 @@ from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import Player, PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.hud import Hud
+from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.settings import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
@@ -53,7 +54,8 @@ def test_game_creates_initial_world(game: Game) -> None:
     assert isinstance(game.simulation, GameplaySimulation)
     assert game.simulation.state is game.state
 
-    assert isinstance(game.hud, Hud)
+    assert isinstance(game.renderer, Renderer)
+    assert isinstance(game.renderer.hud, Hud)
 
     assert game.state.score == 0
     assert game.is_running is True

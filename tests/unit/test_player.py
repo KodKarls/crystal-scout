@@ -1,12 +1,8 @@
-from unittest.mock import Mock
-
-import pygame
 import pytest
 
 from crystal_scout.player import Player, PlayerInput
 from crystal_scout.settings import (
     MAX_MOVE_DT,
-    PLAYER_COLOR,
     PLAYER_POSITION,
     PLAYER_SIZE,
     PLAYER_SPEED,
@@ -113,18 +109,3 @@ def test_dt_is_limited_by_max_move_dt() -> None:
 
     # Assert
     assert tuple(huge_dt_movement) == pytest.approx(tuple(capped_movement))
-
-
-def test_player_draws_its_rect(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Arrange
-    player = Player()
-    screen = Mock()
-    draw_rect = Mock()
-
-    monkeypatch.setattr(pygame.draw, "rect", draw_rect)
-
-    # Act
-    player.draw(screen)
-
-    # Assert
-    draw_rect.assert_called_once_with(screen, PLAYER_COLOR, player.rect)

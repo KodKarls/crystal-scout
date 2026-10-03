@@ -3,10 +3,9 @@ import pygame
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import PlayerInput
-from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.pygame_app.input import read_player_input
+from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.settings import (
-    BACKGROUND_COLOR,
     FPS,
     GAME_TITLE,
     HEIGHT,
@@ -25,8 +24,7 @@ class Game:
         self.state = GameState()
         player_bounds = pygame.Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
         self.simulation = GameplaySimulation(self.state, player_bounds)
-
-        self.hud = Hud()
+        self.renderer = Renderer(self.screen)
 
         self.clock = pygame.time.Clock()
         self.is_running = True
@@ -42,22 +40,7 @@ class Game:
         self.simulation.update(dt, player_input)
 
     def draw(self) -> None:
-        self.screen.fill(BACKGROUND_COLOR)
-
-        for crystal in self.state.crystals:
-            crystal.draw(self.screen)
-
-        for wall in self.state.walls:
-            wall.draw(self.screen)
-
-        self.state.player.draw(self.screen)
-
-        self.hud.draw(
-            self.screen,
-            score=self.state.score,
-            remaining_crystals=len(self.state.crystals),
-            total_crystals=self.state.total_crystals,
-        )
+        self.renderer.render(self.state)
 
     def run(self) -> None:
         while self.is_running:

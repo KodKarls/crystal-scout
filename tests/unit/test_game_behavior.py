@@ -5,14 +5,11 @@ from unittest.mock import Mock
 import pygame
 import pytest
 
-from crystal_scout.crystal import Crystal
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.gameplay.simulation import GameplaySimulation
-from crystal_scout.player import Player, PlayerInput
+from crystal_scout.player import PlayerInput
 from crystal_scout.pygame_app.app import Game
-from crystal_scout.pygame_app.hud import Hud
-from crystal_scout.settings import BACKGROUND_COLOR
-from crystal_scout.wall import Wall
+from crystal_scout.pygame_app.renderer import Renderer
 
 
 def make_game() -> Game:
@@ -20,6 +17,7 @@ def make_game() -> Game:
     game.is_running = True
     game.state = GameState(crystals=[], walls=[])
     game.simulation = cast(GameplaySimulation, Mock(spec=GameplaySimulation))
+    game.renderer = cast(Renderer, Mock(spec=Renderer))
     return game
 
 
@@ -90,49 +88,15 @@ def test_update_delegates_to_gameplay_simulation() -> None:
     simulation.update.assert_called_once_with(dt, player_input)
 
 
-def test_draw_renders_background_crystals_walls_player_and_hud() -> None:
+def test_draw_delegates_to_renderer() -> None:
     # Arrange
     game = make_game()
 
-    screen = Mock()
-
-    player = Mock(spec=Player)
-
-    first_crystal = Mock(spec=Crystal)
-    second_crystal = Mock(spec=Crystal)
-
-    first_wall = Mock(spec=Wall)
-    second_wall = Mock(spec=Wall)
-
-    hud = Mock(spec=Hud)
-
-    game.screen = cast(pygame.Surface, screen)
-
-    game.state = GameState(
-        player=cast(Player, player),
-        crystals=cast(list[Crystal], [first_crystal, second_crystal]),
-        walls=cast(list[Wall], [first_wall, second_wall]),
-        score=30,
-    )
-    game.hud = cast(Hud, hud)
+    renderer = Mock(spec=Renderer)
+    game.renderer = cast(Renderer, renderer)
 
     # Act
     game.draw()
 
     # Assert
-    screen.fill.assert_called_once_with(BACKGROUND_COLOR)
-
-    first_crystal.draw.assert_called_once_with(screen)
-    second_crystal.draw.assert_called_once_with(screen)
-
-    first_wall.draw.assert_called_once_with(screen)
-    second_wall.draw.assert_called_once_with(screen)
-
-    player.draw.assert_called_once_with(screen)
-
-    hud.draw.assert_called_once_with(
-        screen,
-        score=30,
-        remaining_crystals=2,
-        total_crystals=2,
-    )
+    renderer.render.assert_called_once_with(game.state)
