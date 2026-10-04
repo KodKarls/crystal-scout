@@ -1,6 +1,5 @@
-import pygame
-
 from crystal_scout.crystal import Crystal
+from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.settings import CRYSTAL_SIZE
 
 
@@ -19,7 +18,7 @@ def test_crystal_initializes_centered_at_position() -> None:
 def test_crystal_detects_collision() -> None:
     # Arrange
     crystal = Crystal((100, 100))
-    overlapping_rect = pygame.Rect(95, 95, 10, 10)
+    overlapping_rect = Rect(95, 95, 10, 10)
 
     # Act
     collides = crystal.collides_with(overlapping_rect)
@@ -31,7 +30,7 @@ def test_crystal_detects_collision() -> None:
 def test_crystal_detects_missing_collision() -> None:
     # Arrange
     crystal = Crystal((100, 100))
-    distant_rect = pygame.Rect(300, 300, 10, 10)
+    distant_rect = Rect(300, 300, 10, 10)
 
     # Act
     collides = crystal.collides_with(distant_rect)

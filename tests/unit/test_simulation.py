@@ -1,10 +1,9 @@
 from typing import cast
 from unittest.mock import Mock
 
-import pygame
-
 from crystal_scout.crystal import Crystal
 from crystal_scout.gameplay.collision import CollisionSystem
+from crystal_scout.gameplay.geometry import Rect, Vec2
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import Player, PlayerInput
@@ -14,7 +13,7 @@ from crystal_scout.wall import Wall
 
 def make_simulation() -> GameplaySimulation:
     state = GameState(crystals=[], walls=[])
-    player_bounds = pygame.Rect(0, 0, 1000, 1000)
+    player_bounds = Rect(0, 0, 1000, 1000)
     return GameplaySimulation(state, player_bounds)
 
 
@@ -23,16 +22,16 @@ def test_update_gets_player_movement_and_moves_through_collision_system() -> Non
     simulation = make_simulation()
 
     player = Mock(spec=Player)
-    player.position = pygame.Vector2(100, 100)
-    player.rect = pygame.Rect(100, 100, 64, 64)
+    player.position = Vec2(100, 100)
+    player.rect = Rect(100, 100, 64, 64)
 
-    movement = pygame.Vector2(4, 0)
+    movement = Vec2(4, 0)
     player.get_movement.return_value = movement
 
     collision_system = Mock(spec=CollisionSystem)
 
     wall = Mock(spec=Wall)
-    wall.rect = pygame.Rect(200, 100, 40, 200)
+    wall.rect = Rect(200, 100, 40, 200)
 
     simulation.state.player = cast(Player, player)
     simulation.state.walls = cast(list[Wall], [wall])
@@ -61,9 +60,9 @@ def test_update_collects_colliding_crystal_and_adds_points() -> None:
     simulation = make_simulation()
 
     player = Mock(spec=Player)
-    player.position = pygame.Vector2(100, 100)
-    player.rect = pygame.Rect(100, 100, 64, 64)
-    player.get_movement.return_value = pygame.Vector2()
+    player.position = Vec2(100, 100)
+    player.rect = Rect(100, 100, 64, 64)
+    player.get_movement.return_value = Vec2()
 
     crystal = Mock(spec=Crystal)
     crystal.collides_with.return_value = True
@@ -87,9 +86,9 @@ def test_update_keeps_non_colliding_crystal_and_score() -> None:
     simulation = make_simulation()
 
     player = Mock(spec=Player)
-    player.position = pygame.Vector2(100, 100)
-    player.rect = pygame.Rect(100, 100, 64, 64)
-    player.get_movement.return_value = pygame.Vector2()
+    player.position = Vec2(100, 100)
+    player.rect = Rect(100, 100, 64, 64)
+    player.get_movement.return_value = Vec2()
 
     crystal = Mock(spec=Crystal)
     crystal.collides_with.return_value = False
@@ -113,9 +112,9 @@ def test_update_collects_multiple_colliding_crystals_in_one_frame() -> None:
     simulation = make_simulation()
 
     player = Mock(spec=Player)
-    player.position = pygame.Vector2(100, 100)
-    player.rect = pygame.Rect(100, 100, 64, 64)
-    player.get_movement.return_value = pygame.Vector2()
+    player.position = Vec2(100, 100)
+    player.rect = Rect(100, 100, 64, 64)
+    player.get_movement.return_value = Vec2()
 
     first_crystal = Mock(spec=Crystal)
     first_crystal.collides_with.return_value = True

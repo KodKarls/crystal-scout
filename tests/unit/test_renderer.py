@@ -56,11 +56,24 @@ def test_renderer_renders_background_world_and_hud(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(pygame.draw, "rect", draw_rect)
     monkeypatch.setattr(pygame.draw, "polygon", draw_polygon)
 
+    crystal_rect = pygame.Rect(
+        crystal.rect.x,
+        crystal.rect.y,
+        crystal.rect.width,
+        crystal.rect.height,
+    )
+    wall_rect = pygame.Rect(wall.rect.x, wall.rect.y, wall.rect.width, wall.rect.height)
+    player_rect = pygame.Rect(
+        player.rect.x,
+        player.rect.y,
+        player.rect.width,
+        player.rect.height,
+    )
     expected_crystal_points = [
-        crystal.rect.midtop,
-        crystal.rect.midright,
-        crystal.rect.midbottom,
-        crystal.rect.midleft,
+        crystal_rect.midtop,
+        crystal_rect.midright,
+        crystal_rect.midbottom,
+        crystal_rect.midleft,
     ]
 
     # Act
@@ -71,8 +84,8 @@ def test_renderer_renders_background_world_and_hud(monkeypatch: pytest.MonkeyPat
 
     draw_polygon.assert_called_once_with(screen, CRYSTAL_COLOR, expected_crystal_points)
     assert draw_rect.call_args_list == [
-        call(screen, WALL_COLOR, wall.rect),
-        call(screen, PLAYER_COLOR, player.rect),
+        call(screen, WALL_COLOR, wall_rect),
+        call(screen, PLAYER_COLOR, player_rect),
     ]
 
     hud.draw.assert_called_once_with(screen, score=30, remaining_crystals=1, total_crystals=1)

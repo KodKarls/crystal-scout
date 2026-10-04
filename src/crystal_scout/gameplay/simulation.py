@@ -1,13 +1,12 @@
-import pygame
-
 from crystal_scout.gameplay.collision import CollisionSystem
+from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.player import PlayerInput
 from crystal_scout.settings import POINTS_PER_CRYSTAL
 
 
 class GameplaySimulation:
-    def __init__(self, state: GameState, player_bounds: pygame.Rect) -> None:
+    def __init__(self, state: GameState, player_bounds: Rect) -> None:
         self.state = state
         self.player_bounds = player_bounds
         self.collision_system = CollisionSystem()

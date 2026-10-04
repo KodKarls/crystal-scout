@@ -1,5 +1,6 @@
 import pygame
 
+from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import PlayerInput
@@ -22,7 +23,7 @@ class Game:
         pygame.display.set_caption(GAME_TITLE)
 
         self.state = GameState()
-        player_bounds = pygame.Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
+        player_bounds = Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
         self.simulation = GameplaySimulation(self.state, player_bounds)
         self.renderer = Renderer(self.screen)
 

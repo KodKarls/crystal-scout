@@ -2,6 +2,7 @@ import pygame
 import pytest
 
 from crystal_scout.crystal import Crystal
+from crystal_scout.gameplay.geometry import Vec2
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import Player, PlayerInput
@@ -86,7 +87,7 @@ def test_escape_stops_game(game: Game) -> None:
 def test_game_collects_crystal_and_updates_score(game: Game) -> None:
     # Arrange
     crystal = game.state.crystals[0]
-    game.state.player.position = pygame.Vector2(crystal.rect.topleft)
+    game.state.player.position = Vec2(*crystal.rect.topleft)
     game.state.player.rect.topleft = crystal.rect.topleft
 
     # Act

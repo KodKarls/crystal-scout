@@ -1,25 +1,20 @@
-import pygame
+from crystal_scout.gameplay.geometry import Rect, Vec2
 
 
 class CollisionSystem:
     def move(
-        self,
-        position: pygame.Vector2,
-        rect: pygame.Rect,
-        movement: pygame.Vector2,
-        obstacles: list[pygame.Rect],
-        bounds: pygame.Rect,
+        self, position: Vec2, rect: Rect, movement: Vec2, obstacles: list[Rect], bounds: Rect
     ) -> None:
         self._move_x(position, rect, movement.x, obstacles, bounds)
         self._move_y(position, rect, movement.y, obstacles, bounds)
 
     def _move_x(
         self,
-        position: pygame.Vector2,
-        rect: pygame.Rect,
+        position: Vec2,
+        rect: Rect,
         movement_x: float,
-        obstacles: list[pygame.Rect],
-        bounds: pygame.Rect,
+        obstacles: list[Rect],
+        bounds: Rect,
     ) -> None:
         # Ruch poziomy
         position.x += movement_x
@@ -29,7 +24,7 @@ class CollisionSystem:
         rect.x = round(position.x)
 
         for obstacle in obstacles:
-            if not rect.colliderect(obstacle):
+            if not rect.intersects(obstacle):
                 continue
 
             if movement_x > 0:
@@ -41,11 +36,11 @@ class CollisionSystem:
 
     def _move_y(
         self,
-        position: pygame.Vector2,
-        rect: pygame.Rect,
+        position: Vec2,
+        rect: Rect,
         movement_y: float,
-        obstacles: list[pygame.Rect],
-        bounds: pygame.Rect,
+        obstacles: list[Rect],
+        bounds: Rect,
     ) -> None:
         # Ruch pionowy.
         position.y += movement_y
@@ -55,7 +50,7 @@ class CollisionSystem:
         rect.y = round(position.y)
 
         for obstacle in obstacles:
-            if not rect.colliderect(obstacle):
+            if not rect.intersects(obstacle):
                 continue
 
             if movement_y > 0:

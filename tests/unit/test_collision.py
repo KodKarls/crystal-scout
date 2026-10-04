@@ -1,19 +1,19 @@
-import pygame
 import pytest
 
 from crystal_scout.gameplay.collision import CollisionSystem
+from crystal_scout.gameplay.geometry import Rect, Vec2
 
 
 def test_move_moves_freely_without_obstacle() -> None:
     # Arrange
     collision_system = CollisionSystem()
 
-    position = pygame.Vector2(20, 30)
-    rect = pygame.Rect(20, 30, 10, 10)
+    position = Vec2(20, 30)
+    rect = Rect(20, 30, 10, 10)
 
-    movement = pygame.Vector2(5, 7)
-    obstacles: list[pygame.Rect] = []
-    bounds = pygame.Rect(0, 0, 200, 200)
+    movement = Vec2(5, 7)
+    obstacles: list[Rect] = []
+    bounds = Rect(0, 0, 200, 200)
 
     # Act
     collision_system.move(
@@ -21,7 +21,7 @@ def test_move_moves_freely_without_obstacle() -> None:
     )
 
     # Assert
-    assert tuple(position) == pytest.approx((25, 37))
+    assert (position.x, position.y) == pytest.approx((25, 37))
     assert rect.topleft == (25, 37)
 
 
@@ -44,50 +44,50 @@ def test_move_stops_at_obstacle(
     # Arrange
     collision_system = CollisionSystem()
 
-    precise_position = pygame.Vector2(position)
-    rect = pygame.Rect(position, (10, 10))
+    precise_position = Vec2(*position)
+    rect = Rect(*position, 10, 10)
 
-    wall = pygame.Rect(50, 50, 20, 20)
-    bounds = pygame.Rect(0, 0, 200, 200)
+    wall = Rect(50, 50, 20, 20)
+    bounds = Rect(0, 0, 200, 200)
 
     # Act
     collision_system.move(
         position=precise_position,
         rect=rect,
-        movement=pygame.Vector2(movement),
+        movement=Vec2(*movement),
         obstacles=[wall],
         bounds=bounds,
     )
 
     # Assert
-    assert tuple(precise_position) == pytest.approx(expected_position)
+    assert (precise_position.x, precise_position.y) == pytest.approx(expected_position)
     assert rect.topleft == expected_position
-    assert not rect.colliderect(wall)
+    assert not rect.intersects(wall)
 
 
 def test_move_allows_sliding_along_wall() -> None:
     # Arrange
     collision_system = CollisionSystem()
 
-    position = pygame.Vector2(40, 40)
-    rect = pygame.Rect(40, 40, 10, 10)
+    position = Vec2(40, 40)
+    rect = Rect(40, 40, 10, 10)
 
-    wall = pygame.Rect(50, 20, 20, 100)
-    bounds = pygame.Rect(0, 0, 200, 200)
+    wall = Rect(50, 20, 20, 100)
+    bounds = Rect(0, 0, 200, 200)
 
     # Act
     collision_system.move(
         position=position,
         rect=rect,
-        movement=pygame.Vector2(10, 8),
+        movement=Vec2(10, 8),
         obstacles=[wall],
         bounds=bounds,
     )
 
     # Assert
-    assert tuple(position) == pytest.approx((40, 48))
+    assert (position.x, position.y) == pytest.approx((40, 48))
     assert rect.topleft == (40, 48)
-    assert not rect.colliderect(wall)
+    assert not rect.intersects(wall)
 
 
 @pytest.mark.parametrize(
@@ -105,20 +105,20 @@ def test_move_stays_inside_bounds(
     # Arrange
     collision_system = CollisionSystem()
 
-    precise_position = pygame.Vector2(position)
-    rect = pygame.Rect(position, (10, 10))
+    precise_position = Vec2(*position)
+    rect = Rect(*position, 10, 10)
 
-    bounds = pygame.Rect(10, 20, 100, 80)
+    bounds = Rect(10, 20, 100, 80)
 
     # Act
     collision_system.move(
         position=precise_position,
         rect=rect,
-        movement=pygame.Vector2(movement),
+        movement=Vec2(*movement),
         obstacles=[],
         bounds=bounds,
     )
 
     # Assert
-    assert tuple(precise_position) == pytest.approx(expected_position)
+    assert (precise_position.x, precise_position.y) == pytest.approx(expected_position)
     assert rect.topleft == expected_position
