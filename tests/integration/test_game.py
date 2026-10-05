@@ -2,24 +2,24 @@ import pygame
 import pytest
 
 from crystal_scout.crystal import Crystal
+from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL
 from crystal_scout.gameplay.geometry import Vec2
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import Player, PlayerInput
 from crystal_scout.pygame_app.app import Game
-from crystal_scout.pygame_app.hud import Hud
-from crystal_scout.pygame_app.renderer import Renderer
-from crystal_scout.settings import (
+from crystal_scout.pygame_app.config import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
     GAME_TITLE,
     HEIGHT,
     HUD_BACKGROUND_COLOR,
     PLAYER_COLOR,
-    POINTS_PER_CRYSTAL,
     WALL_COLOR,
     WIDTH,
 )
+from crystal_scout.pygame_app.hud import Hud
+from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.wall import Wall
 
 

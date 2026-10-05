@@ -3,11 +3,11 @@ from unittest.mock import Mock
 
 from crystal_scout.crystal import Crystal
 from crystal_scout.gameplay.collision import CollisionSystem
+from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL
 from crystal_scout.gameplay.geometry import Rect, Vec2
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import Player, PlayerInput
-from crystal_scout.settings import POINTS_PER_CRYSTAL
 from crystal_scout.wall import Wall
 
 

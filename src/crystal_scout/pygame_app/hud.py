@@ -1,6 +1,6 @@
 import pygame
 
-from crystal_scout.settings import (
+from crystal_scout.pygame_app.config import (
     HUD_BACKGROUND_COLOR,
     HUD_FONT_SIZE,
     HUD_HEIGHT,

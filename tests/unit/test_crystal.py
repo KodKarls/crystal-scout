@@ -1,6 +1,6 @@
 from crystal_scout.crystal import Crystal
+from crystal_scout.gameplay.config import CRYSTAL_SIZE
 from crystal_scout.gameplay.geometry import Rect
-from crystal_scout.settings import CRYSTAL_SIZE
 
 
 def test_crystal_initializes_centered_at_position() -> None:

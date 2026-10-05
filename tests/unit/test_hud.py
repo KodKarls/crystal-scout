@@ -4,8 +4,7 @@ from unittest.mock import Mock
 import pygame
 import pytest
 
-from crystal_scout.pygame_app.hud import Hud
-from crystal_scout.settings import (
+from crystal_scout.pygame_app.config import (
     HUD_BACKGROUND_COLOR,
     HUD_FONT_SIZE,
     HUD_HEIGHT,
@@ -13,6 +12,7 @@ from crystal_scout.settings import (
     HUD_TEXT_COLOR,
     WIDTH,
 )
+from crystal_scout.pygame_app.hud import Hud
 
 
 def test_hud_initializes_font(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -2,13 +2,13 @@ import pygame
 
 from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.model import GameState
-from crystal_scout.pygame_app.hud import Hud
-from crystal_scout.settings import (
+from crystal_scout.pygame_app.config import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
     PLAYER_COLOR,
     WALL_COLOR,
 )
+from crystal_scout.pygame_app.hud import Hud
 
 
 def _to_pygame_rect(rect: Rect) -> pygame.Rect:

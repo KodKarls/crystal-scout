@@ -1,12 +1,12 @@
 import pytest
 
-from crystal_scout.player import Player, PlayerInput
-from crystal_scout.settings import (
+from crystal_scout.gameplay.config import (
     MAX_MOVE_DT,
     PLAYER_POSITION,
     PLAYER_SIZE,
     PLAYER_SPEED,
 )
+from crystal_scout.player import Player, PlayerInput
 
 
 def test_player_initializes_at_default_position() -> None:

@@ -1,12 +1,12 @@
 from dataclasses import dataclass
 
-from crystal_scout.gameplay.geometry import Rect, Vec2
-from crystal_scout.settings import (
+from crystal_scout.gameplay.config import (
     MAX_MOVE_DT,
     PLAYER_POSITION,
     PLAYER_SIZE,
     PLAYER_SPEED,
 )
+from crystal_scout.gameplay.geometry import Rect, Vec2
 
 
 @dataclass(frozen=True)

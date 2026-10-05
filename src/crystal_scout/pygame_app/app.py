@@ -1,28 +1,22 @@
 import pygame
 
 from crystal_scout.gameplay.geometry import Rect
-from crystal_scout.gameplay.model import GameState
+from crystal_scout.gameplay.level import DEFAULT_LEVEL, LevelDefinition, create_game_state
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.player import PlayerInput
+from crystal_scout.pygame_app.config import FPS, GAME_TITLE, HEIGHT, HUD_HEIGHT, WIDTH
 from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.pygame_app.renderer import Renderer
-from crystal_scout.settings import (
-    FPS,
-    GAME_TITLE,
-    HEIGHT,
-    HUD_HEIGHT,
-    WIDTH,
-)
 
 
 class Game:
-    def __init__(self) -> None:
+    def __init__(self, level: LevelDefinition = DEFAULT_LEVEL) -> None:
         pygame.init()
 
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption(GAME_TITLE)
 
-        self.state = GameState()
+        self.state = create_game_state(level)
         player_bounds = Rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT)
         self.simulation = GameplaySimulation(self.state, player_bounds)
         self.renderer = Renderer(self.screen)

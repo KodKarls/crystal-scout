@@ -8,14 +8,14 @@ import crystal_scout.pygame_app.renderer as renderer_module
 from crystal_scout.crystal import Crystal
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.player import Player
-from crystal_scout.pygame_app.hud import Hud
-from crystal_scout.pygame_app.renderer import Renderer
-from crystal_scout.settings import (
+from crystal_scout.pygame_app.config import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
     PLAYER_COLOR,
     WALL_COLOR,
 )
+from crystal_scout.pygame_app.hud import Hud
+from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.wall import Wall
 
 

@@ -1,0 +1,7 @@
+PLAYER_POSITION = (64, 112)
+PLAYER_SIZE = 64
+PLAYER_SPEED = 200
+MAX_MOVE_DT = 0.05  # Ograniczenie "skoku" po chwilowym zacięciu okna
+
+CRYSTAL_SIZE = 22
+POINTS_PER_CRYSTAL = 10

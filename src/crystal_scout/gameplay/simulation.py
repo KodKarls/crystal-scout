@@ -1,8 +1,8 @@
 from crystal_scout.gameplay.collision import CollisionSystem
+from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL
 from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.model import GameState
 from crystal_scout.player import PlayerInput
-from crystal_scout.settings import POINTS_PER_CRYSTAL
 
 
 class GameplaySimulation:
