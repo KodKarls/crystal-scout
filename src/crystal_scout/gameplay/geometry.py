@@ -27,64 +27,64 @@ class Vec2:
 
 @dataclass
 class Rect:
-    x: int
-    y: int
-    width: int
-    height: int
+    x: float
+    y: float
+    width: float
+    height: float
 
     @property
-    def left(self) -> int:
+    def left(self) -> float:
         return self.x
 
     @left.setter
-    def left(self, value: int) -> None:
+    def left(self, value: float) -> None:
         self.x = value
 
     @property
-    def right(self) -> int:
+    def right(self) -> float:
         return self.x + self.width
 
     @right.setter
-    def right(self, value: int) -> None:
+    def right(self, value: float) -> None:
         self.x = value - self.width
 
     @property
-    def top(self) -> int:
+    def top(self) -> float:
         return self.y
 
     @top.setter
-    def top(self, value: int) -> None:
+    def top(self, value: float) -> None:
         self.y = value
 
     @property
-    def bottom(self) -> int:
+    def bottom(self) -> float:
         return self.y + self.height
 
     @bottom.setter
-    def bottom(self, value: int) -> None:
+    def bottom(self, value: float) -> None:
         self.y = value - self.height
 
     @property
-    def topleft(self) -> tuple[int, int]:
+    def topleft(self) -> tuple[float, float]:
         return self.x, self.y
 
     @topleft.setter
-    def topleft(self, value: tuple[int, int]) -> None:
+    def topleft(self, value: tuple[float, float]) -> None:
         self.x, self.y = value
 
     @property
-    def size(self) -> tuple[int, int]:
+    def size(self) -> tuple[float, float]:
         return self.width, self.height
 
     @property
-    def center(self) -> tuple[int, int]:
-        return self.x + self.width // 2, self.y + self.height // 2
+    def center(self) -> tuple[float, float]:
+        return self.x + self.width / 2, self.y + self.height / 2
 
     @center.setter
-    def center(self, value: tuple[int, int]) -> None:
+    def center(self, value: tuple[float, float]) -> None:
         center_x, center_y = value
-        self.x = center_x - self.width // 2
-        self.y = center_y - self.height // 2
+        self.x = center_x - self.width / 2
+        self.y = center_y - self.height / 2
 
     def intersects(self, other: "Rect") -> bool:
         return (

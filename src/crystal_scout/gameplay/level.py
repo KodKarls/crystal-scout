@@ -7,28 +7,28 @@ from crystal_scout.gameplay.wall import Wall
 
 @dataclass(frozen=True)
 class WallDefinition:
-    position: tuple[int, int]
-    size: tuple[int, int]
+    position: tuple[float, float]
+    size: tuple[float, float]
 
 
 @dataclass(frozen=True)
 class LevelDefinition:
-    crystal_positions: tuple[tuple[int, int], ...]
+    crystal_positions: tuple[tuple[float, float], ...]
     walls: tuple[WallDefinition, ...]
 
 
 DEFAULT_LEVEL = LevelDefinition(
     crystal_positions=(
-        (130, 520),
-        (330, 160),
-        (520, 530),
-        (810, 160),
-        (880, 510),
+        (1.625, 5.5),
+        (4.125, 1.0),
+        (6.5, 5.625),
+        (10.125, 1.0),
+        (11.0, 5.375),
     ),
     walls=(
-        WallDefinition(position=(220, 170), size=(40, 290)),
-        WallDefinition(position=(430, 80), size=(40, 210)),
-        WallDefinition(position=(640, 330), size=(180, 40)),
+        WallDefinition(position=(2.75, 1.125), size=(0.5, 3.625)),
+        WallDefinition(position=(5.375, 0.0), size=(0.5, 2.625)),
+        WallDefinition(position=(8.0, 3.125), size=(2.25, 0.5)),
     ),
 )
 

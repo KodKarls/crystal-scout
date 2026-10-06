@@ -3,8 +3,8 @@ from crystal_scout.gameplay.geometry import Rect
 
 
 class Crystal:
-    def __init__(self, position: tuple[int, int]) -> None:
-        self.rect = Rect(0, 0, CRYSTAL_SIZE, CRYSTAL_SIZE)
+    def __init__(self, position: tuple[float, float]) -> None:
+        self.rect = Rect(0.0, 0.0, CRYSTAL_SIZE, CRYSTAL_SIZE)
         self.rect.center = position
 
     def collides_with(self, rect: Rect) -> bool:

@@ -8,8 +8,8 @@ from crystal_scout.gameplay.player import Player, PlayerInput
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.gameplay.wall import Wall
 
-PLAYER_BOUNDS = Rect(0, 0, 1000, 1000)
-PLAYER_POSITION = (100, 100)
+PLAYER_BOUNDS = Rect(0.0, 0.0, 12.0, 7.0)
+PLAYER_POSITION = (1.0, 1.0)
 
 
 def make_simulation(
@@ -34,13 +34,13 @@ def test_update_moves_player_from_input() -> None:
     # Assert
     actual_position = (simulation.state.player.position.x, simulation.state.player.position.y)
 
-    assert actual_position == pytest.approx((104.0, 100.0))
-    assert simulation.state.player.rect.topleft == (104, 100)
+    assert actual_position == pytest.approx((1.05, 1.0))
+    assert simulation.state.player.rect.topleft == pytest.approx((1.05, 1.0))
 
 
 def test_update_respects_walls() -> None:
     # Arrange
-    wall = Wall((170, 100), (40, 120))
+    wall = Wall((1.9, 1.0), (0.5, 1.5))
     simulation = make_simulation(walls=[wall])
 
     # Act
@@ -49,14 +49,14 @@ def test_update_respects_walls() -> None:
     # Assert
     actual_position = (simulation.state.player.position.x, simulation.state.player.position.y)
 
-    assert actual_position == pytest.approx((106.0, 100.0))
-    assert simulation.state.player.rect.right == wall.rect.left
+    assert actual_position == pytest.approx((1.1, 1.0))
+    assert simulation.state.player.rect.right == pytest.approx(wall.rect.left)
     assert not simulation.state.player.rect.intersects(wall.rect)
 
 
 def test_update_collects_colliding_crystal_and_adds_points() -> None:
     # Arrange
-    crystal = Crystal((132, 132))
+    crystal = Crystal((1.4, 1.4))
     simulation = make_simulation(crystals=[crystal])
 
     # Act
@@ -69,7 +69,7 @@ def test_update_collects_colliding_crystal_and_adds_points() -> None:
 
 def test_update_keeps_non_colliding_crystal_and_score() -> None:
     # Arrange
-    crystal = Crystal((400, 400))
+    crystal = Crystal((4.0, 4.0))
     simulation = make_simulation(crystals=[crystal])
 
     # Act
@@ -82,7 +82,7 @@ def test_update_keeps_non_colliding_crystal_and_score() -> None:
 
 def test_update_collects_multiple_colliding_crystals_in_one_frame() -> None:
     # Arrange
-    crystals = [Crystal((120, 120)), Crystal((140, 140))]
+    crystals = [Crystal((1.2, 1.2)), Crystal((1.6, 1.6))]
     simulation = make_simulation(crystals=crystals)
 
     # Act

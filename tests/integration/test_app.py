@@ -10,12 +10,11 @@ from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.config import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
+    DEFAULT_WINDOW_SIZE,
     GAME_TITLE,
-    HEIGHT,
     HUD_BACKGROUND_COLOR,
     PLAYER_COLOR,
     WALL_COLOR,
-    WIDTH,
 )
 from crystal_scout.pygame_app.renderer import Renderer
 
@@ -31,8 +30,17 @@ def test_game_initializes_pygame_display(game: Game) -> None:
     # Arrange / Act / Assert
     assert pygame.get_init()
     assert pygame.display.get_init()
-    assert game.screen.get_size() == (WIDTH, HEIGHT)
+    assert game.screen.get_size() == DEFAULT_WINDOW_SIZE
     assert pygame.display.get_caption()[0] == GAME_TITLE
+
+
+def test_game_accepts_different_window_size() -> None:
+    # Arrange / Act
+    game = Game(window_size=(1280, 720))
+
+    # Assert
+    assert game.screen.get_size() == (1280, 720)
+    assert game.renderer.viewport.world_rect == (100, 90, 1080, 630)
 
 
 def test_game_wires_gameplay_and_renderer(game: Game) -> None:
@@ -92,16 +100,42 @@ def test_game_update_runs_gameplay_simulation(game: Game) -> None:
     assert game.state.score == POINTS_PER_CRYSTAL
 
 
-def test_game_draw_renders_world(game: Game) -> None:
+def test_game_draw_renders_world_through_viewport(game: Game) -> None:
     # Arrange / Act
     game.draw()
 
     # Assert
-    assert game.screen.get_at((WIDTH - 1, HEIGHT - 1))[:3] == BACKGROUND_COLOR
-    assert game.screen.get_at(game.state.player.rect.center)[:3] == PLAYER_COLOR
-    assert game.screen.get_at(game.state.crystals[0].rect.center)[:3] == CRYSTAL_COLOR
-    assert game.screen.get_at(game.state.walls[0].rect.center)[:3] == WALL_COLOR
-    assert game.screen.get_at((WIDTH - 1, 0))[:3] == HUD_BACKGROUND_COLOR
+    viewport = game.renderer.viewport
+    screen_width, screen_height = game.screen.get_size()
+    player_center = viewport.project_point(game.state.player.rect.center)
+    crystal_center = viewport.project_point(game.state.crystals[0].rect.center)
+    wall_center = viewport.project_point(game.state.walls[0].rect.center)
+    hud_left, hud_top, hud_width, _ = viewport.hud_rect
+
+    assert game.screen.get_at((screen_width - 1, screen_height - 1))[:3] == BACKGROUND_COLOR
+    assert game.screen.get_at(player_center)[:3] == PLAYER_COLOR
+    assert game.screen.get_at(crystal_center)[:3] == CRYSTAL_COLOR
+    assert game.screen.get_at(wall_center)[:3] == WALL_COLOR
+    assert game.screen.get_at((hud_left + hud_width - 1, hud_top))[:3] == HUD_BACKGROUND_COLOR
+
+
+def test_renderer_scales_world_for_widescreen_surface(game: Game) -> None:
+    # Arrange
+    surface = pygame.Surface((1280, 720))
+    renderer = Renderer(surface)
+
+    # Act
+    renderer.render(game.state)
+
+    # Assert
+    player_rect = renderer.viewport.project_rect(game.state.player.rect)
+    crystal_center = renderer.viewport.project_point(game.state.crystals[0].rect.center)
+    player_center = pygame.Rect(player_rect).center
+
+    assert renderer.viewport.world_rect == (100, 90, 1080, 630)
+    assert surface.get_at(player_center)[:3] == PLAYER_COLOR
+    assert surface.get_at(crystal_center)[:3] == CRYSTAL_COLOR
+    assert surface.get_at((0, 0))[:3] == BACKGROUND_COLOR
 
 
 def test_run_quits_pygame_after_normal_shutdown(game: Game) -> None:

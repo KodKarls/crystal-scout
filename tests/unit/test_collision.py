@@ -122,3 +122,23 @@ def test_move_stays_inside_bounds(
     # Assert
     assert (precise_position.x, precise_position.y) == pytest.approx(expected_position)
     assert rect.topleft == expected_position
+
+
+def test_move_preserves_fractional_world_position() -> None:
+    # Arrange
+    collision_system = CollisionSystem()
+    position = Vec2(1.0, 1.0)
+    rect = Rect(1.0, 1.0, 0.8, 0.8)
+
+    # Act
+    collision_system.move(
+        position=position,
+        rect=rect,
+        movement=Vec2(0.125, 0.075),
+        obstacles=[],
+        bounds=Rect(0.0, 0.0, 12.0, 7.0),
+    )
+
+    # Assert
+    assert (position.x, position.y) == pytest.approx((1.125, 1.075))
+    assert rect.topleft == pytest.approx((1.125, 1.075))

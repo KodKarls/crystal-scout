@@ -16,7 +16,7 @@ class PlayerInput:
 
 
 class Player:
-    def __init__(self, position: tuple[int, int] = PLAYER_POSITION) -> None:
+    def __init__(self, position: tuple[float, float] = PLAYER_POSITION) -> None:
         self.position = Vec2(*position)
         self.rect = Rect(*position, PLAYER_SIZE, PLAYER_SIZE)
 

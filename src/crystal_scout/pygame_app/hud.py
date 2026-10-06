@@ -3,31 +3,42 @@ import pygame
 from crystal_scout.pygame_app.config import (
     HUD_BACKGROUND_COLOR,
     HUD_FONT_SIZE,
-    HUD_HEIGHT,
     HUD_PADDING,
     HUD_TEXT_COLOR,
-    WIDTH,
 )
+from crystal_scout.pygame_app.viewport import Viewport
 
 
 class Hud:
     def __init__(self) -> None:
-        self.font = pygame.font.Font(None, HUD_FONT_SIZE)
+        self._font_size = HUD_FONT_SIZE
+        self._font = pygame.font.Font(None, self._font_size)
 
     def draw(
-        self, screen: pygame.Surface, score: int, remaining_crystals: int, total_crystals: int
+        self,
+        screen: pygame.Surface,
+        viewport: Viewport,
+        score: int,
+        remaining_crystals: int,
+        total_crystals: int,
     ) -> None:
-        pygame.draw.rect(screen, HUD_BACKGROUND_COLOR, (0, 0, WIDTH, HUD_HEIGHT))
+        hud_rect = pygame.Rect(viewport.hud_rect)
+        pygame.draw.rect(screen, HUD_BACKGROUND_COLOR, hud_rect)
 
         collected_crystals = total_crystals - remaining_crystals
 
         crystal_text = f"Kryształy: {collected_crystals} / {total_crystals}"
         remaining_text = f"Pozostało: {remaining_crystals}"
         score_text = f"Punkty: {score}"
-
         text = f"| {crystal_text:^25}| {remaining_text:^20}| {score_text:^15}"
 
-        image = self.font.render(text, True, HUD_TEXT_COLOR)
-        rect = image.get_rect(midleft=(HUD_PADDING, HUD_HEIGHT // 2))
+        font_size = max(1, round(HUD_FONT_SIZE * viewport.scale))
+        if font_size != self._font_size:
+            self._font_size = font_size
+            self._font = pygame.font.Font(None, font_size)
 
+        image = self._font.render(text, True, HUD_TEXT_COLOR)
+
+        padding = round(HUD_PADDING * viewport.scale)
+        rect = image.get_rect(midleft=(hud_rect.left + padding, hud_rect.centery))
         screen.blit(image, rect)

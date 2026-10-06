@@ -15,20 +15,20 @@ def test_player_initializes_at_default_position() -> None:
 
     # Act / Assert
     assert (player.position.x, player.position.y) == pytest.approx(PLAYER_POSITION)
-    assert player.rect.topleft == PLAYER_POSITION
-    assert player.rect.size == (PLAYER_SIZE, PLAYER_SIZE)
+    assert player.rect.topleft == pytest.approx(PLAYER_POSITION)
+    assert player.rect.size == pytest.approx((PLAYER_SIZE, PLAYER_SIZE))
 
 
-def test_player_accepts_custom_position() -> None:
+def test_player_accepts_custom_world_position() -> None:
     # Arrange
-    position = (200, 300)
+    position = (2.5, 3.25)
 
     # Act
     player = Player(position)
 
     # Assert
     assert (player.position.x, player.position.y) == pytest.approx(position)
-    assert player.rect.topleft == position
+    assert player.rect.topleft == pytest.approx(position)
 
 
 @pytest.mark.parametrize(
