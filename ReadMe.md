@@ -1,26 +1,32 @@
 # Crystal Scout
 
-Projekt edukacyjny wykonany z użyciem **Pythona 3.12** i biblioteki **Pygame 2.6.1**.
+Projekt edukacyjny gry wykonanej z użyciem **Pythona 3.12** i **Pygame**.
+
+Celem repozytorium jest nie tylko rozwijanie samej gry, ale również utrzymanie czytelnej struktury projektu, automatycznych testów i podstawowych narzędzi kontroli jakości.
 
 ## Wymagania
 
 - `uv`
 - Python `>=3.12,<3.13`
 
-Nie musisz osobno tworzyć ani aktywować `venv`. `uv` utworzy lokalne środowisko `.venv` w katalogu projektu i będzie go używać automatycznie.
+Projekt korzysta z `uv` do zarządzania środowiskiem, zależnościami oraz uruchamiania narzędzi developerskich.
+
+Nie ma potrzeby ręcznego tworzenia ani aktywowania środowiska `venv`. `uv` utworzy i będzie zarządzał lokalnym środowiskiem `.venv`.
 
 ## Pierwsze uruchomienie
 
-Po sklonowaniu lub rozpakowaniu projektu otwórz terminal w katalogu zawierającym `pyproject.toml` i wykonaj:
+Po sklonowaniu lub rozpakowaniu projektu uruchom w jego głównym katalogu:
 
 ```powershell
 uv sync --all-groups
 uv run pre-commit install
 ```
 
-`uv sync --all-groups` instaluje zależności aplikacji oraz grupy narzędzi developerskich, build i audit zgodnie z `pyproject.toml` oraz `uv.lock`.
+Pierwsze polecenie synchronizuje środowisko zgodnie z `pyproject.toml` i `uv.lock`.
 
-Sprawdzenie wersji Pythona używanej przez projekt:
+Drugie instaluje hooki Git używane przez projekt.
+
+Wersję Pythona używaną przez środowisko można sprawdzić poleceniem:
 
 ```powershell
 uv run python --version
@@ -28,167 +34,172 @@ uv run python --version
 
 ## Uruchamianie gry
 
-Najprościej przez skrypt zdefiniowany w `pyproject.toml`:
+Grę można uruchomić przez zdefiniowany entry point:
 
 ```powershell
 uv run crystal-scout
 ```
 
-Możesz też uruchomić pakiet jako moduł:
+Alternatywnie pakiet można uruchomić jako moduł:
 
 ```powershell
 uv run python -m crystal_scout
 ```
 
-Obie drogi prowadzą ostatecznie do funkcji `main()` z `src/crystal_scout/main.py`.
-
 ## Najważniejsze polecenia
 
+Uruchomienie testów:
+
 ```powershell
-uv run crystal-scout
 uv run pytest
+```
+
+Sprawdzenie kodu przez Ruff:
+
+```powershell
 uv run ruff check .
+```
+
+Sprawdzenie formatowania:
+
+```powershell
+uv run ruff format --check .
+```
+
+Automatyczne formatowanie:
+
+```powershell
 uv run ruff format .
+```
+
+Sprawdzenie typów:
+
+```powershell
 uv run mypy
-uv build
-uv run --group build python scripts/build_executable.py
-uv run --group audit pip-audit
 ```
 
-Znaczenie poleceń:
-
-- `uv run crystal-scout` - uruchamia grę.
-- `uv run pytest` - uruchamia testy oraz raport coverage.
-- `uv run ruff check .` - sprawdza kod statycznie pod kątem błędów i reguł stylu.
-- `uv run ruff format .` - formatuje kod.
-- `uv run mypy` - sprawdza typy w `src`, `tests` i `scripts`.
-- `uv build` - buduje paczkę Pythona: wheel i sdist.
-- `uv run --group build python scripts/build_executable.py` - buduje aplikację przez PyInstaller.
-- `uv run --group audit pip-audit` - sprawdza znane podatności w zależnościach.
-
-## Struktura projektu
-
-```text
-Crystal_Scout/
-├── src/
-│   └── crystal_scout/
-│       ├── __init__.py
-│       ├── __main__.py
-│       ├── main.py
-│       ├── ...
-│       └── ...
-├── tests/
-│   ├── conftest.py
-│   ├── unit/
-│   │   └── ...
-│   └── integration/
-│       └── ...
-├── scripts/
-│   └── build_executable.py
-├── .editorconfig
-├── .gitignore
-├── .pre-commit-config.yaml
-├── .python-version
-├── Contributing.md
-├── pyproject.toml
-├── uv.lock
-└── ReadMe.md
-```
-
-### `src/crystal_scout/`
-
-Kod właściwej aplikacji znajduje się w katalogu `src`. Taki układ oddziela kod pakietu od plików repozytorium i pomaga wychwytywać przypadkowe importy działające tylko dlatego, że uruchamiamy program z katalogu projektu.
-
-### Dlaczego są `main.py` i `__main__.py`?
-
-To dwa różne zadania, mimo podobnej nazwy:
-
-- `main.py` zawiera funkcję `main()` i może być wskazany jako entry point aplikacji.
-- `__main__.py` jest specjalnym plikiem Pythona uruchamianym przy `python -m crystal_scout` i tylko deleguje wykonanie do `main()`.
-
-Dzięki temu logika startu aplikacji nie jest duplikowana.
-
-## Testy
-
-Testy są rozdzielone na dwie kategorie.
-
-### Unit tests
-
-Katalog:
-
-```text
-tests/unit/
-```
-
-Tutaj trafiają małe, szybkie testy pojedynczych fragmentów naszej logiki.
-Unit test powinien w miarę możliwości izolować testowany fragment od reszty systemu.
-
-### Integration tests
-
-Katalog:
-
-```text
-tests/integration/
-```
-
-Tutaj sprawdzamy współpracę kilku elementów naraz.
-
-`tests/conftest.py` ustawia sterowniki SDL `dummy`, dzięki czemu testy Pygame mogą działać bez fizycznego okna i urządzenia audio.
-
-## Coverage
-
-Coverage jest już podłączone do `pytest` w `pyproject.toml`, dlatego zwykłe:
-
-```powershell
-uv run pytest
-```
-
-uruchamia również pomiar pokrycia kodu wraz z branch coverage i pokazuje brakujące linie w terminalu.
-
-Na tym etapie coverage traktujemy jako informację pomocniczą, a nie cel sam w sobie. Testujemy istniejące zachowanie projektu zamiast sztucznie podnosić procent testami bez wartości.
-
-## Ruff, mypy i pre-commit
-
-Projekt korzysta z trzech podstawowych kontroli jakości:
-
-- **Ruff** - linting i formatowanie.
-- **mypy** - statyczne sprawdzanie typów.
-- **pre-commit** - automatyczne uruchamianie kontroli przed utworzeniem commita.
-
-Po jednorazowym wykonaniu:
-
-```powershell
-uv run pre-commit install
-```
-
-Git będzie przed commitem uruchamiał skonfigurowane hooki Ruff i mypy.
-
-Wszystkie hooki można uruchomić ręcznie dla całego repozytorium:
+Uruchomienie wszystkich hooków pre-commit:
 
 ```powershell
 uv run pre-commit run --all-files
 ```
 
-## Zarządzanie zależnościami przez uv
+Budowa paczki Pythona:
 
-Zależności projektu zapisujemy w `pyproject.toml`, a dokładnie rozwiązane wersje w `uv.lock`.
+```powershell
+uv build
+```
 
-Przykłady:
+Budowa aplikacji wykonywalnej:
+
+```powershell
+uv run --group build python scripts/build_executable.py
+```
+
+Audyt zależności:
+
+```powershell
+uv run --group audit pip-audit
+```
+
+## Architektura
+
+Projekt rozwijany jest z naciskiem na oddzielanie **logiki gry** od kodu zależnego od **Pygame**.
+
+Mechaniki takie jak ruch, kolizje, stan świata czy zasady rozgrywki powinny w miarę możliwości pozostać niezależne od biblioteki odpowiedzialnej za okno, renderowanie i urządzenia wejściowe.
+
+Pygame pełni przede wszystkim rolę warstwy odpowiedzialnej za:
+
+- obsługę aplikacji i jej cyklu życia,
+- wejście użytkownika,
+- renderowanie,
+- prezentację stanu gry.
+
+Takie podejście ułatwia testowanie mechanik bez konieczności uruchamiania całego środowiska graficznego oraz ogranicza zależność logiki gry od konkretnego frameworka.
+
+Architektura może ewoluować wraz z rozwojem projektu. Nowe abstrakcje powinny pojawiać się wtedy, gdy wynikają z rzeczywistej potrzeby, a nie wyłącznie z przewidywania przyszłych funkcjonalności.
+
+## Testy
+
+Projekt wykorzystuje `pytest`.
+
+Testy obejmują zarówno niezależną logikę programu, jak i miejsca, w których potrzebna jest rzeczywista integracja z Pygame.
+
+Podstawowa zasada jest prosta:
+
+- zachowania możliwe do przetestowania bez Pygame powinny być testowane bez Pygame,
+- testy zależne od Pygame powinny być używane tam, gdzie rzeczywiście sprawdzamy integrację z biblioteką.
+
+Testy uruchamiane są poleceniem:
+
+```powershell
+uv run pytest
+```
+
+## Coverage
+
+Coverage jest mierzone automatycznie podczas uruchamiania testów.
+
+Projekt wykorzystuje również **branch coverage**, dzięki czemu pomiar uwzględnia nie tylko wykonanie poszczególnych linii kodu, ale również różne ścieżki wykonania.
+
+Minimalny wymagany poziom coverage wynosi:
+
+```text
+80%
+```
+
+Próg ten jest zabezpieczeniem przed znaczącym pogorszeniem pokrycia testami podczas dalszego rozwoju projektu.
+
+Nie traktujemy 100% coverage jako celu samego w sobie. Ważniejsze jest testowanie istotnych zachowań, przypadków brzegowych i potencjalnych regresji niż tworzenie testów wyłącznie dla podniesienia statystyki.
+
+Jeżeli całkowite coverage spadnie poniżej ustalonego progu, `pytest` zakończy się błędem.
+
+## Kontrola jakości
+
+Projekt korzysta z kilku uzupełniających się narzędzi:
+
+- **Ruff** - linting i formatowanie kodu,
+- **mypy** - statyczne sprawdzanie typów,
+- **pytest** - testy automatyczne,
+- **pytest-cov** - pomiar coverage,
+- **pre-commit** - automatyczne uruchamianie wybranych kontroli przed commitem.
+
+Przed utworzeniem większego commita warto uruchomić:
+
+```powershell
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest
+```
+
+Pełny zestaw hooków można również sprawdzić ręcznie:
+
+```powershell
+uv run pre-commit run --all-files
+```
+
+## Zarządzanie zależnościami
+
+Zależności projektu są definiowane w `pyproject.toml`.
+
+Dokładnie rozwiązane wersje znajdują się w `uv.lock`, dzięki czemu środowisko można odtworzyć w powtarzalny sposób.
+
+Przykładowe polecenia:
 
 ```powershell
 uv add nazwa-pakietu
 uv add --dev nazwa-pakietu
-uv lock --upgrade
 uv sync
 ```
 
-Po zmianie zależności commitujemy zarówno `pyproject.toml`, jak i `uv.lock`.
+Po zmianie zależności należy commitować zarówno odpowiednie zmiany w `pyproject.toml`, jak i zaktualizowany `uv.lock`.
 
-`.venv` jest lokalnym środowiskiem tego projektu. Nie jest wspólne dla innych projektów i nie powinno być commitowane do repozytorium.
+Lokalne środowisko `.venv` nie powinno być dodawane do repozytorium.
 
 ## Budowanie projektu
 
-W projekcie występują dwa różne rodzaje buildu.
+Projekt obsługuje dwa rodzaje buildu.
 
 ### Paczka Pythona
 
@@ -196,12 +207,7 @@ W projekcie występują dwa różne rodzaje buildu.
 uv build
 ```
 
-Polecenie tworzy standardowe artefakty dystrybucyjne Pythona w katalogu `dist/`:
-
-- wheel (`.whl`),
-- source distribution (`.tar.gz`).
-
-Służy to do sprawdzenia i dystrybucji projektu jako pakietu Pythona.
+Polecenie tworzy standardowe artefakty dystrybucyjne Pythona w katalogu `dist/`.
 
 ### Aplikacja wykonywalna
 
@@ -209,20 +215,19 @@ Służy to do sprawdzenia i dystrybucji projektu jako pakietu Pythona.
 uv run --group build python scripts/build_executable.py
 ```
 
-Skrypt używa PyInstaller i jako punkt startowy wskazuje:
+Do przygotowania wersji wykonywalnej wykorzystywany jest **PyInstaller**.
 
-```text
-src/crystal_scout/main.py
-```
+PyInstaller buduje aplikację dla systemu, na którym jest uruchamiany. Nie jest cross-compilerem, dlatego przykładowo wersję Windows należy budować w środowisku Windows.
 
-Aktualna konfiguracja używa `--onedir` i `--windowed`, więc wynik jest katalogiem aplikacji bez konsoli. PyInstaller tworzy również katalog roboczy `build/` oraz wynik w `dist/`.
+## Rozwój projektu
 
-PyInstaller nie jest cross-compilerem. Windowsowy `.exe` budujemy na Windowsie, wersję dla macOS na macOS, a wersję linuksową na Linuxie.
+Przy dodawaniu nowych funkcjonalności warto trzymać się kilku podstawowych zasad:
 
-## Zależności od Pygame
+- logikę gry utrzymywać możliwie niezależnie od Pygame,
+- dodawać testy razem z nowymi zachowaniami i poprawkami błędów,
+- nie tworzyć abstrakcji bez konkretnej potrzeby,
+- utrzymywać małe i spójne commity,
+- uruchamiać narzędzia kontroli jakości przed commitem,
+- aktualizować dokumentację wtedy, gdy zmienia się sposób uruchamiania, budowania lub rozwijania projektu.
 
-Na obecnym, bardzo wczesnym etapie projektu `Game` bezpośrednio korzysta z Pygame i jest to świadomie proste rozwiązanie.
-
-Wraz z rozwojem gry warto utrzymywać zasadę: kod odpowiedzialny za okno, zdarzenia, rysowanie i obiekty Pygame może zależeć od Pygame, natomiast reguły, które da się zapisać jako zwykłą logikę Pythona, powinny być od niego oddzielane. Dzięki temu późniejsze unit testy pozostają szybkie i proste.
-
-Nie tworzymy jednak dodatkowych warstw, klas ani modułów, dopóki nie pojawi się rzeczywista mechanika, która ich potrzebuje.
+Szczegółowa struktura kodu może zmieniać się wraz z rozwojem gry. README opisuje przede wszystkim stabilne zasady i sposób pracy z projektem, a nie aktualny układ implementacji.
