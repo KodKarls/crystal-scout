@@ -113,3 +113,19 @@ def test_run_quits_pygame_after_normal_shutdown(game: Game) -> None:
 
     # Assert
     assert pygame.get_init() is False
+
+
+def test_run_quits_pygame_after_unexpected_error(
+    game: Game, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    def fail_update(_dt: float, _player_input: PlayerInput) -> None:
+        raise RuntimeError("unexpected error")
+
+    monkeypatch.setattr(game, "update", fail_update)
+
+    # Act / Assert
+    with pytest.raises(RuntimeError, match="unexpected error"):
+        game.run()
+
+    assert pygame.get_init() is False

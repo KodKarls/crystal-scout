@@ -38,18 +38,19 @@ class Game:
         self.renderer.render(self.state)
 
     def run(self) -> None:
-        while self.is_running:
-            dt = self.clock.tick(FPS) / 1000.0
+        try:
+            while self.is_running:
+                dt = self.clock.tick(FPS) / 1000.0
 
-            self.handle_events()
+                self.handle_events()
 
-            if not self.is_running:
-                break
+                if not self.is_running:
+                    break
 
-            player_input = read_player_input()
-            self.update(dt, player_input)
+                player_input = read_player_input()
+                self.update(dt, player_input)
 
-            self.draw()
-            pygame.display.flip()
-
-        pygame.quit()
+                self.draw()
+                pygame.display.flip()
+        finally:
+            pygame.quit()
