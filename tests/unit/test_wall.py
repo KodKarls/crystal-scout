@@ -1,4 +1,4 @@
-from crystal_scout.wall import Wall
+from crystal_scout.gameplay.wall import Wall
 
 
 def test_wall_initializes_with_position_and_size() -> None:

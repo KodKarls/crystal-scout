@@ -6,7 +6,7 @@ from crystal_scout.gameplay.config import (
     PLAYER_SIZE,
     PLAYER_SPEED,
 )
-from crystal_scout.player import Player, PlayerInput
+from crystal_scout.gameplay.player import Player, PlayerInput
 
 
 def test_player_initializes_at_default_position() -> None:

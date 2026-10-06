@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 
-from crystal_scout.crystal import Crystal
-from crystal_scout.player import Player
-from crystal_scout.wall import Wall
+from crystal_scout.gameplay.crystal import Crystal
+from crystal_scout.gameplay.player import Player
+from crystal_scout.gameplay.wall import Wall
 
 
 @dataclass

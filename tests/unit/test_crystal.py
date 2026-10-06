@@ -1,5 +1,5 @@
-from crystal_scout.crystal import Crystal
 from crystal_scout.gameplay.config import CRYSTAL_SIZE
+from crystal_scout.gameplay.crystal import Crystal
 from crystal_scout.gameplay.geometry import Rect
 
 

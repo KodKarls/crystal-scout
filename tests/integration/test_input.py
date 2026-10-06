@@ -1,7 +1,7 @@
 import pygame
 import pytest
 
-from crystal_scout.player import PlayerInput
+from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.input import read_player_input
 
 

@@ -1,6 +1,6 @@
 import pygame
 
-from crystal_scout.player import PlayerInput
+from crystal_scout.gameplay.player import PlayerInput
 
 
 def read_player_input() -> PlayerInput:

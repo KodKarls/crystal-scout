@@ -1,6 +1,6 @@
-from crystal_scout.crystal import Crystal
+from crystal_scout.gameplay.crystal import Crystal
 from crystal_scout.gameplay.model import GameState
-from crystal_scout.wall import Wall
+from crystal_scout.gameplay.wall import Wall
 
 
 def test_game_state_starts_with_empty_world() -> None:

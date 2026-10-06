@@ -2,8 +2,8 @@ import pygame
 
 from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.level import DEFAULT_LEVEL, LevelDefinition, create_game_state
+from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.gameplay.simulation import GameplaySimulation
-from crystal_scout.player import PlayerInput
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE, HEIGHT, HUD_HEIGHT, WIDTH
 from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.pygame_app.renderer import Renderer

@@ -4,8 +4,8 @@ import pytest
 from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL
 from crystal_scout.gameplay.geometry import Vec2
 from crystal_scout.gameplay.model import GameState
+from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.gameplay.simulation import GameplaySimulation
-from crystal_scout.player import PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.config import (
     BACKGROUND_COLOR,

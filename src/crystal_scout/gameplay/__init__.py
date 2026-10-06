@@ -1,1 +1,1 @@
-"""Core gameplay rules, state, and simulation."""
+"""Gameplay rules and simulation components."""
