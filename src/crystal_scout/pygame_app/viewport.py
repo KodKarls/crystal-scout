@@ -70,6 +70,7 @@ class Viewport:
 
     def project_rect(self, rect: Rect) -> tuple[int, int, int, int]:
         left, top = self.project_point((rect.left, rect.top))
-        right, bottom = self.project_point((rect.right, rect.bottom))
+        width = round(rect.width * self.world_scale)
+        height = round(rect.height * self.world_scale)
 
-        return left, top, right - left, bottom - top
+        return left, top, width, height

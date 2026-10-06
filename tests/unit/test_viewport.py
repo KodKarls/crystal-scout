@@ -1,5 +1,6 @@
 import pytest
 
+from crystal_scout.gameplay.config import CRYSTAL_SIZE
 from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.pygame_app.viewport import Viewport
 
@@ -47,6 +48,33 @@ def test_narrower_viewport_letterboxes_complete_reference_layout() -> None:
     assert viewport.scale == pytest.approx(800 / 960)
     assert viewport.hud_rect == (0, 33, 800, 67)
     assert viewport.world_rect == (0, 100, 800, 467)
+
+
+def test_viewport_scales_rect_size_from_world_dimensions() -> None:
+    # Arrange
+    viewport = Viewport((1280, 720))
+    wall_rect = Rect(2.75, 1.125, 0.5, 3.625)
+    crystal_rect = Rect(1.0, 1.0, CRYSTAL_SIZE, CRYSTAL_SIZE)
+
+    # Act
+    projected_wall = viewport.project_rect(wall_rect)
+    projected_crystal = viewport.project_rect(crystal_rect)
+
+    # Assert
+    assert projected_wall[2:] == (45, 326)
+    assert projected_crystal[2:] == (25, 25)
+
+
+def test_viewport_preserves_square_shape_at_fractional_scale() -> None:
+    # Arrange
+    viewport = Viewport((800, 600))
+    square = Rect(0.8, 0.4, 0.8, 0.8)
+
+    # Act
+    _, _, width, height = viewport.project_rect(square)
+
+    # Assert
+    assert (width, height) == (53, 53)
 
 
 def test_viewport_rejects_non_positive_screen_dimensions() -> None:
