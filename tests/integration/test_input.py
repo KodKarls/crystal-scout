@@ -1,5 +1,3 @@
-from typing import cast
-
 import pygame
 import pytest
 
@@ -13,10 +11,6 @@ class FakeKeys:
 
     def __getitem__(self, key: int) -> bool:
         return key in self.pressed_keys
-
-
-def fake_keys(*pressed_keys: int) -> pygame.key.ScancodeWrapper:
-    return cast(pygame.key.ScancodeWrapper, cast(object, FakeKeys(*pressed_keys)))
 
 
 @pytest.mark.parametrize(
@@ -33,7 +27,8 @@ def test_read_player_input_maps_pressed_keys_to_movement_intent(
     monkeypatch: pytest.MonkeyPatch, pressed_keys: tuple[int, ...], expected_input: PlayerInput
 ) -> None:
     # Arrange
-    monkeypatch.setattr(pygame.key, "get_pressed", lambda: fake_keys(*pressed_keys))
+    keys = FakeKeys(*pressed_keys)
+    monkeypatch.setattr(pygame.key, "get_pressed", lambda: keys)
 
     # Act
     player_input = read_player_input()
@@ -53,7 +48,8 @@ def test_opposite_keys_cancel_each_other(
     monkeypatch: pytest.MonkeyPatch, pressed_keys: tuple[int, int]
 ) -> None:
     # Arrange
-    monkeypatch.setattr(pygame.key, "get_pressed", lambda: fake_keys(*pressed_keys))
+    keys = FakeKeys(*pressed_keys)
+    monkeypatch.setattr(pygame.key, "get_pressed", lambda: keys)
 
     # Act
     player_input = read_player_input()
@@ -64,7 +60,8 @@ def test_opposite_keys_cancel_each_other(
 
 def test_no_pressed_keys_returns_neutral_input(monkeypatch: pytest.MonkeyPatch) -> None:
     # Arrange
-    monkeypatch.setattr(pygame.key, "get_pressed", lambda: fake_keys())
+    keys = FakeKeys()
+    monkeypatch.setattr(pygame.key, "get_pressed", lambda: keys)
 
     # Act
     player_input = read_player_input()
