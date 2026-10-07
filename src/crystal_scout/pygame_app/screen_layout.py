@@ -1,6 +1,10 @@
 from dataclasses import dataclass
 
-from crystal_scout.pygame_app.config import HUD_REFERENCE_HEIGHT, REFERENCE_SCREEN_SIZE
+from crystal_scout.pygame_app.config import (
+    HUD_REFERENCE_HEIGHT,
+    REFERENCE_SCREEN_SIZE,
+    RESULT_PANEL_REFERENCE_SIZE,
+)
 
 
 @dataclass(frozen=True)
@@ -33,3 +37,14 @@ class ScreenLayout:
         _, _, _, hud_height = self.hud_rect
 
         return 0, hud_height, screen_width, screen_height - hud_height
+
+    @property
+    def result_panel_rect(self) -> tuple[int, int, int, int]:
+        world_left, world_top, world_width, world_height = self.world_rect
+        reference_width, reference_height = RESULT_PANEL_REFERENCE_SIZE
+        panel_width = min(world_width, max(1, round(reference_width * self.ui_scale)))
+        panel_height = min(world_height, max(1, round(reference_height * self.ui_scale)))
+        panel_left = world_left + (world_width - panel_width) // 2
+        panel_top = world_top + (world_height - panel_height) // 2
+
+        return panel_left, panel_top, panel_width, panel_height

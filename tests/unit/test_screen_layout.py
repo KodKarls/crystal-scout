@@ -11,18 +11,22 @@ def test_reference_screen_layout_separates_hud_from_world() -> None:
     assert layout.ui_scale == pytest.approx(1.0)
     assert layout.hud_rect == (0, 0, 1280, 80)
     assert layout.world_rect == (0, 80, 1280, 640)
+    assert layout.result_panel_rect == (260, 330, 760, 140)
 
 
 @pytest.mark.parametrize(
-    ("screen_size", "expected_scale", "expected_hud_height"),
+    ("screen_size", "expected_scale", "expected_hud_height", "expected_panel_size"),
     [
-        ((1600, 900), 1.25, 100),
-        ((1920, 1080), 1.5, 120),
-        ((2560, 1440), 2.0, 160),
+        ((1600, 900), 1.25, 100, (950, 175)),
+        ((1920, 1080), 1.5, 120, (1140, 210)),
+        ((2560, 1440), 2.0, 160, (1520, 280)),
     ],
 )
 def test_screen_layout_scales_ui_for_supported_resolutions(
-    screen_size: tuple[int, int], expected_scale: float, expected_hud_height: int
+    screen_size: tuple[int, int],
+    expected_scale: float,
+    expected_hud_height: int,
+    expected_panel_size: tuple[int, int],
 ) -> None:
     # Arrange / Act
     layout = ScreenLayout(screen_size)
@@ -37,6 +41,7 @@ def test_screen_layout_scales_ui_for_supported_resolutions(
         screen_width,
         screen_height - expected_hud_height,
     )
+    assert layout.result_panel_rect[2:] == expected_panel_size
 
 
 def test_screen_layout_uses_full_width_on_ultrawide_screen() -> None:
@@ -47,6 +52,7 @@ def test_screen_layout_uses_full_width_on_ultrawide_screen() -> None:
     assert layout.ui_scale == pytest.approx(1.5)
     assert layout.hud_rect == (0, 0, 2560, 120)
     assert layout.world_rect == (0, 120, 2560, 960)
+    assert layout.result_panel_rect == (710, 495, 1140, 210)
 
 
 def test_screen_layout_rejects_non_positive_screen_dimensions() -> None:

@@ -3,6 +3,7 @@ import pygame
 from crystal_scout.gameplay.config import WORLD_HEIGHT, WORLD_WIDTH
 from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.level import DEFAULT_LEVEL, LevelDefinition, create_game_state
+from crystal_scout.gameplay.model import GameStatus
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
@@ -19,25 +20,35 @@ class Game:
     ) -> None:
         pygame.init()
 
+        self.level = level
         self.display_settings = display_settings
         display_flags = pygame.FULLSCREEN if display_settings.fullscreen else 0
         self.screen = pygame.display.set_mode(display_settings.window_size, flags=display_flags)
         pygame.display.set_caption(GAME_TITLE)
 
-        self.state = create_game_state(level)
-        player_bounds = Rect(0.0, 0.0, WORLD_WIDTH, WORLD_HEIGHT)
-        self.simulation = GameplaySimulation(self.state, player_bounds)
         self.renderer = Renderer(self.screen)
-
         self.clock = pygame.time.Clock()
         self.is_running = True
 
+        self.start_new_game()
+
+    def start_new_game(self) -> None:
+        self.state = create_game_state(self.level)
+        player_bounds = Rect(0.0, 0.0, WORLD_WIDTH, WORLD_HEIGHT)
+        self.simulation = GameplaySimulation(self.state, player_bounds)
+
     def handle_events(self) -> None:
         for event in pygame.event.get():
-            if event.type == pygame.QUIT or (
-                event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
-            ):
+            if event.type == pygame.QUIT:
                 self.is_running = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    self.is_running = False
+                elif event.key == pygame.K_r and self.state.status in {
+                    GameStatus.WON,
+                    GameStatus.LOST,
+                }:
+                    self.start_new_game()
 
     def update(self, dt: float, player_input: PlayerInput) -> None:
         self.simulation.update(dt, player_input)

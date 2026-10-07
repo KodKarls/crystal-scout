@@ -3,7 +3,7 @@ import pytest
 
 from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL
 from crystal_scout.gameplay.geometry import Vec2
-from crystal_scout.gameplay.model import GameState
+from crystal_scout.gameplay.model import GameState, GameStatus
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.pygame_app.app import Game
@@ -11,8 +11,11 @@ from crystal_scout.pygame_app.config import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
     GAME_TITLE,
+    GATE_LOCKED_COLOR,
+    GATE_OPEN_COLOR,
     HUD_BACKGROUND_COLOR,
     PLAYER_COLOR,
+    RESULT_PANEL_COLOR,
     WALL_COLOR,
 )
 from crystal_scout.pygame_app.display import DEFAULT_WINDOW_SIZE, DisplaySettings
@@ -114,6 +117,58 @@ def test_unrelated_event_does_not_stop_game(game: Game) -> None:
     assert game.is_running is True
 
 
+def test_r_does_not_restart_while_playing(game: Game) -> None:
+    # Arrange
+    original_state = game.state
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r))
+
+    # Act
+    game.handle_events()
+
+    # Assert
+    assert game.state is original_state
+
+
+def test_r_restarts_game_after_win(game: Game) -> None:
+    # Arrange
+    old_state = game.state
+    old_simulation = game.simulation
+    game.state.status = GameStatus.WON
+    game.state.score = 123
+    game.state.time_left = 1.0
+    game.state.crystals.clear()
+    game.state.player.position = Vec2(5.0, 5.0)
+    game.state.player.rect.topleft = (5.0, 5.0)
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r))
+
+    # Act
+    game.handle_events()
+
+    # Assert
+    assert game.state is not old_state
+    assert game.simulation is not old_simulation
+    assert game.simulation.state is game.state
+    assert game.state.status is GameStatus.PLAYING
+    assert game.state.score == 0
+    assert game.state.time_left == pytest.approx(game.level.time_limit)
+    assert len(game.state.crystals) == game.state.total_crystals
+    assert game.state.player.rect.topleft == pytest.approx((0.8, 0.4))
+
+
+def test_r_restarts_game_after_loss(game: Game) -> None:
+    # Arrange
+    old_state = game.state
+    game.state.status = GameStatus.LOST
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r))
+
+    # Act
+    game.handle_events()
+
+    # Assert
+    assert game.state is not old_state
+    assert game.state.status is GameStatus.PLAYING
+
+
 def test_game_update_runs_gameplay_simulation(game: Game) -> None:
     # Arrange
     crystal = game.state.crystals[0]
@@ -138,13 +193,41 @@ def test_game_draw_renders_world_through_viewport(game: Game) -> None:
     player_center = viewport.project_point(game.state.player.rect.center)
     crystal_center = viewport.project_point(game.state.crystals[0].rect.center)
     wall_center = viewport.project_point(game.state.walls[0].rect.center)
+    gate_rect = pygame.Rect(viewport.project_rect(game.state.gate))
     hud_left, hud_top, hud_width, _ = game.renderer.layout.hud_rect
 
     assert game.screen.get_at((screen_width - 1, screen_height - 1))[:3] == BACKGROUND_COLOR
     assert game.screen.get_at(player_center)[:3] == PLAYER_COLOR
     assert game.screen.get_at(crystal_center)[:3] == CRYSTAL_COLOR
     assert game.screen.get_at(wall_center)[:3] == WALL_COLOR
+    assert game.screen.get_at(gate_rect.midtop)[:3] == GATE_LOCKED_COLOR
     assert game.screen.get_at((hud_left + hud_width - 1, hud_top))[:3] == HUD_BACKGROUND_COLOR
+
+
+def test_game_draw_uses_open_gate_color_after_collecting_all_crystals(game: Game) -> None:
+    # Arrange
+    game.state.crystals.clear()
+
+    # Act
+    game.draw()
+
+    # Assert
+    gate_rect = pygame.Rect(game.renderer.viewport.project_rect(game.state.gate))
+    assert game.screen.get_at(gate_rect.midtop)[:3] == GATE_OPEN_COLOR
+
+
+@pytest.mark.parametrize("status", [GameStatus.WON, GameStatus.LOST])
+def test_game_draw_shows_result_panel_after_mission_ends(game: Game, status: GameStatus) -> None:
+    # Arrange
+    game.state.status = status
+
+    # Act
+    game.draw()
+
+    # Assert
+    panel = pygame.Rect(game.renderer.layout.result_panel_rect)
+    sample_point = (panel.left + 20, panel.centery)
+    assert game.screen.get_at(sample_point)[:3] == RESULT_PANEL_COLOR
 
 
 def test_renderer_scales_world_for_widescreen_surface(game: Game) -> None:

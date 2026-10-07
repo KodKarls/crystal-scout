@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 
 from crystal_scout.gameplay.crystal import Crystal
+from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.model import GameState
+from crystal_scout.gameplay.player import Player
 from crystal_scout.gameplay.wall import Wall
 
 
@@ -12,9 +14,17 @@ class WallDefinition:
 
 
 @dataclass(frozen=True)
+class GateDefinition:
+    position: tuple[float, float]
+    size: tuple[float, float]
+
+
+@dataclass(frozen=True)
 class LevelDefinition:
     crystal_positions: tuple[tuple[float, float], ...]
     walls: tuple[WallDefinition, ...]
+    gate: GateDefinition
+    time_limit: float
 
 
 DEFAULT_LEVEL = LevelDefinition(
@@ -30,11 +40,16 @@ DEFAULT_LEVEL = LevelDefinition(
         WallDefinition(position=(5.375, 0.0), size=(0.5, 2.625)),
         WallDefinition(position=(8.0, 3.125), size=(2.25, 0.5)),
     ),
+    gate=GateDefinition(position=(11.1, 4.1), size=(0.7, 0.7)),
+    time_limit=90.0,
 )
 
 
 def create_game_state(level: LevelDefinition) -> GameState:
     return GameState(
+        player=Player(),
+        gate=Rect(*level.gate.position, *level.gate.size),
+        time_left=level.time_limit,
         crystals=[Crystal(position) for position in level.crystal_positions],
         walls=[Wall(wall.position, wall.size) for wall in level.walls],
     )
