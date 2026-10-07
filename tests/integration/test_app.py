@@ -16,6 +16,7 @@ from crystal_scout.pygame_app.config import (
     PLAYER_COLOR,
     WALL_COLOR,
 )
+from crystal_scout.pygame_app.display import DisplaySettings
 from crystal_scout.pygame_app.renderer import Renderer
 
 
@@ -34,13 +35,39 @@ def test_game_initializes_pygame_display(game: Game) -> None:
     assert pygame.display.get_caption()[0] == GAME_TITLE
 
 
-def test_game_accepts_different_window_size() -> None:
-    # Arrange / Act
-    game = Game(window_size=(1280, 720))
+def test_game_applies_display_settings() -> None:
+    # Arrange
+    settings = DisplaySettings(window_size=(1280, 720))
+
+    # Act
+    game = Game(display_settings=settings)
 
     # Assert
+    assert game.display_settings == settings
     assert game.screen.get_size() == (1280, 720)
     assert game.renderer.viewport.world_rect == (100, 90, 1080, 630)
+
+
+def test_game_applies_fullscreen_display_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    set_mode_args: dict[str, object] = {}
+
+    def fake_set_mode(size: tuple[int, int], flags: int = 0) -> pygame.Surface:
+        set_mode_args["size"] = size
+        set_mode_args["flags"] = flags
+
+        return pygame.Surface(size)
+
+    monkeypatch.setattr(pygame.display, "set_mode", fake_set_mode)
+
+    settings = DisplaySettings(window_size=(1280, 720), fullscreen=True)
+
+    # Act
+    game = Game(display_settings=settings)
+
+    # Assert
+    assert game.display_settings == settings
+    assert set_mode_args == {"size": (1280, 720), "flags": pygame.FULLSCREEN}
 
 
 def test_game_wires_gameplay_and_renderer(game: Game) -> None:
