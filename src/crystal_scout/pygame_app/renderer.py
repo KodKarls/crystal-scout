@@ -8,17 +8,20 @@ from crystal_scout.pygame_app.config import (
     WALL_COLOR,
 )
 from crystal_scout.pygame_app.hud import Hud
-from crystal_scout.pygame_app.viewport import Viewport
+from crystal_scout.pygame_app.screen_layout import ScreenLayout
+from crystal_scout.pygame_app.viewport import WorldViewport
 
 
 class Renderer:
     def __init__(self, screen: pygame.Surface) -> None:
         self.screen = screen
         self.hud = Hud()
-        self.viewport = Viewport(screen.get_size())
+        self.layout = ScreenLayout(screen.get_size())
+        self.viewport = WorldViewport(self.layout.world_rect)
 
     def render(self, state: GameState) -> None:
-        self.viewport = Viewport(self.screen.get_size())
+        self.layout = ScreenLayout(self.screen.get_size())
+        self.viewport = WorldViewport(self.layout.world_rect)
         self.screen.fill(BACKGROUND_COLOR)
 
         for crystal in state.crystals:
@@ -38,7 +41,7 @@ class Renderer:
 
         self.hud.draw(
             self.screen,
-            self.viewport,
+            self.layout,
             score=state.score,
             remaining_crystals=len(state.crystals),
             total_crystals=state.total_crystals,

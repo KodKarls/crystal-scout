@@ -2,75 +2,49 @@ from dataclasses import dataclass
 
 from crystal_scout.gameplay.config import WORLD_HEIGHT, WORLD_WIDTH
 from crystal_scout.gameplay.geometry import Rect
-from crystal_scout.pygame_app.config import HUD_REFERENCE_HEIGHT, REFERENCE_SIZE
 
 
 @dataclass(frozen=True)
-class Viewport:
-    screen_size: tuple[int, int]
+class WorldViewport:
+    screen_rect: tuple[int, int, int, int]
 
     def __post_init__(self) -> None:
-        width, height = self.screen_size
+        _, _, width, height = self.screen_rect
 
         if width <= 0 or height <= 0:
-            raise ValueError("Screen dimensions must be positive")
+            raise ValueError("Viewport dimensions must be positive")
 
     @property
     def scale(self) -> float:
-        screen_width, screen_height = self.screen_size
-        reference_width, reference_height = REFERENCE_SIZE
+        _, _, width, height = self.screen_rect
 
-        return min(screen_width / reference_width, screen_height / reference_height)
-
-    @property
-    def content_offset(self) -> tuple[float, float]:
-        screen_width, screen_height = self.screen_size
-        reference_width, reference_height = REFERENCE_SIZE
-
-        content_width = reference_width * self.scale
-        content_height = reference_height * self.scale
-
-        return (screen_width - content_width) / 2, (screen_height - content_height) / 2
+        return min(width / WORLD_WIDTH, height / WORLD_HEIGHT)
 
     @property
-    def world_scale(self) -> float:
-        reference_width, _ = REFERENCE_SIZE
+    def content_origin(self) -> tuple[float, float]:
+        left, top, width, height = self.screen_rect
+        content_width = WORLD_WIDTH * self.scale
+        content_height = WORLD_HEIGHT * self.scale
 
-        return reference_width / WORLD_WIDTH * self.scale
-
-    @property
-    def hud_rect(self) -> tuple[int, int, int, int]:
-        offset_x, offset_y = self.content_offset
-        reference_width, _ = REFERENCE_SIZE
-
-        left = round(offset_x)
-        top = round(offset_y)
-        right = round(offset_x + reference_width * self.scale)
-        bottom = round(offset_y + HUD_REFERENCE_HEIGHT * self.scale)
-
-        return left, top, right - left, bottom - top
+        return left + (width - content_width) / 2, top + (height - content_height) / 2
 
     @property
-    def world_rect(self) -> tuple[int, int, int, int]:
-        offset_x, offset_y = self.content_offset
-        left = round(offset_x)
-        top = round(offset_y + HUD_REFERENCE_HEIGHT * self.scale)
-        right = round(offset_x + WORLD_WIDTH * self.world_scale)
-        bottom = round(
-            offset_y + HUD_REFERENCE_HEIGHT * self.scale + WORLD_HEIGHT * self.world_scale
-        )
+    def content_rect(self) -> tuple[int, int, int, int]:
+        origin_x, origin_y = self.content_origin
+        width = round(WORLD_WIDTH * self.scale)
+        height = round(WORLD_HEIGHT * self.scale)
 
-        return left, top, right - left, bottom - top
+        return round(origin_x), round(origin_y), width, height
 
     def project_point(self, point: tuple[float, float]) -> tuple[int, int]:
-        world_left, world_top, _, _ = self.world_rect
+        origin_x, origin_y = self.content_origin
         x, y = point
 
-        return round(world_left + x * self.world_scale), round(world_top + y * self.world_scale)
+        return round(origin_x + x * self.scale), round(origin_y + y * self.scale)
 
     def project_rect(self, rect: Rect) -> tuple[int, int, int, int]:
         left, top = self.project_point((rect.left, rect.top))
-        width = round(rect.width * self.world_scale)
-        height = round(rect.height * self.world_scale)
+        width = round(rect.width * self.scale)
+        height = round(rect.height * self.scale)
 
         return left, top, width, height

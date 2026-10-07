@@ -1,6 +1,13 @@
 import pytest
 
-from crystal_scout.gameplay.level import LevelDefinition, WallDefinition, create_game_state
+from crystal_scout.gameplay.config import WORLD_HEIGHT, WORLD_WIDTH
+from crystal_scout.gameplay.geometry import Rect
+from crystal_scout.gameplay.level import (
+    DEFAULT_LEVEL,
+    LevelDefinition,
+    WallDefinition,
+    create_game_state,
+)
 
 
 def test_create_game_state_builds_world_from_level_definition() -> None:
@@ -48,3 +55,19 @@ def test_create_game_state_returns_independent_runtime_collections() -> None:
     # Assert
     assert len(second_state.crystals) == 1
     assert len(second_state.walls) == 1
+
+
+def test_default_level_fits_world_bounds() -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    world_bounds = Rect(0.0, 0.0, WORLD_WIDTH, WORLD_HEIGHT)
+    entity_rects = [state.player.rect]
+    entity_rects.extend(crystal.rect for crystal in state.crystals)
+    entity_rects.extend(wall.rect for wall in state.walls)
+
+    # Act / Assert
+    for rect in entity_rects:
+        assert rect.left >= world_bounds.left
+        assert rect.right <= world_bounds.right
+        assert rect.top >= world_bounds.top
+        assert rect.bottom <= world_bounds.bottom

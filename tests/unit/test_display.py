@@ -1,7 +1,10 @@
 import pytest
 
-from crystal_scout.pygame_app.config import DEFAULT_WINDOW_SIZE
-from crystal_scout.pygame_app.display import RESOLUTION_PRESETS, DisplaySettings
+from crystal_scout.pygame_app.display import (
+    DEFAULT_WINDOW_SIZE,
+    RESOLUTION_PRESETS,
+    DisplaySettings,
+)
 
 
 def test_display_settings_default_to_windowed_default_size() -> None:
@@ -16,10 +19,10 @@ def test_display_settings_default_to_windowed_default_size() -> None:
 def test_resolution_presets_define_expected_window_sizes() -> None:
     # Arrange / Act / Assert
     assert RESOLUTION_PRESETS == (
-        (960, 640),
         (1280, 720),
         (1600, 900),
         (1920, 1080),
+        (2560, 1440),
     )
 
 
@@ -34,10 +37,10 @@ def test_display_settings_allow_custom_window_size() -> None:
 @pytest.mark.parametrize(
     "window_size",
     [
-        (0, 640),
-        (960, 0),
-        (-1, 640),
-        (960, -1),
+        (0, 720),
+        (1280, 0),
+        (-1, 720),
+        (1280, -1),
     ],
 )
 def test_display_settings_reject_non_positive_window_dimensions(

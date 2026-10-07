@@ -1,0 +1,54 @@
+import pytest
+
+from crystal_scout.pygame_app.screen_layout import ScreenLayout
+
+
+def test_reference_screen_layout_separates_hud_from_world() -> None:
+    # Arrange / Act
+    layout = ScreenLayout((1280, 720))
+
+    # Assert
+    assert layout.ui_scale == pytest.approx(1.0)
+    assert layout.hud_rect == (0, 0, 1280, 80)
+    assert layout.world_rect == (0, 80, 1280, 640)
+
+
+@pytest.mark.parametrize(
+    ("screen_size", "expected_scale", "expected_hud_height"),
+    [
+        ((1600, 900), 1.25, 100),
+        ((1920, 1080), 1.5, 120),
+        ((2560, 1440), 2.0, 160),
+    ],
+)
+def test_screen_layout_scales_ui_for_supported_resolutions(
+    screen_size: tuple[int, int], expected_scale: float, expected_hud_height: int
+) -> None:
+    # Arrange / Act
+    layout = ScreenLayout(screen_size)
+    screen_width, screen_height = screen_size
+
+    # Assert
+    assert layout.ui_scale == pytest.approx(expected_scale)
+    assert layout.hud_rect == (0, 0, screen_width, expected_hud_height)
+    assert layout.world_rect == (
+        0,
+        expected_hud_height,
+        screen_width,
+        screen_height - expected_hud_height,
+    )
+
+
+def test_screen_layout_uses_full_width_on_ultrawide_screen() -> None:
+    # Arrange / Act
+    layout = ScreenLayout((2560, 1080))
+
+    # Assert
+    assert layout.ui_scale == pytest.approx(1.5)
+    assert layout.hud_rect == (0, 0, 2560, 120)
+    assert layout.world_rect == (0, 120, 2560, 960)
+
+
+def test_screen_layout_rejects_non_positive_screen_dimensions() -> None:
+    with pytest.raises(ValueError, match="Screen dimensions must be positive"):
+        ScreenLayout((0, 720))

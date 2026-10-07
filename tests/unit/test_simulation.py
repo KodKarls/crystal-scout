@@ -1,6 +1,6 @@
 import pytest
 
-from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL
+from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL, WORLD_HEIGHT, WORLD_WIDTH
 from crystal_scout.gameplay.crystal import Crystal
 from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.model import GameState
@@ -8,7 +8,7 @@ from crystal_scout.gameplay.player import Player, PlayerInput
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.gameplay.wall import Wall
 
-PLAYER_BOUNDS = Rect(0.0, 0.0, 12.0, 7.0)
+PLAYER_BOUNDS = Rect(0.0, 0.0, WORLD_WIDTH, WORLD_HEIGHT)
 PLAYER_POSITION = (1.0, 1.0)
 
 
