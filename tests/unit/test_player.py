@@ -2,6 +2,8 @@ import pytest
 
 from crystal_scout.gameplay.config import (
     MAX_MOVE_DT,
+    PLAYER_INVULNERABILITY_TIME,
+    PLAYER_MAX_ENERGY,
     PLAYER_POSITION,
     PLAYER_SIZE,
     PLAYER_SPEED,
@@ -111,3 +113,52 @@ def test_dt_is_limited_by_max_move_dt() -> None:
     assert (huge_dt_movement.x, huge_dt_movement.y) == pytest.approx(
         (capped_movement.x, capped_movement.y)
     )
+
+
+def test_player_starts_with_full_energy_and_no_invulnerability() -> None:
+    # Act
+    player = Player()
+
+    # Assert
+    assert player.energy == PLAYER_MAX_ENERGY
+    assert player.invulnerability_time_left == 0.0
+    assert player.is_invulnerable is False
+
+
+def test_take_damage_reduces_energy_and_starts_invulnerability() -> None:
+    # Arrange
+    player = Player()
+
+    # Act
+    player.take_damage()
+
+    # Assert
+    assert player.energy == PLAYER_MAX_ENERGY - 1
+    assert player.invulnerability_time_left == pytest.approx(PLAYER_INVULNERABILITY_TIME)
+    assert player.is_invulnerable is True
+
+
+def test_take_damage_is_ignored_while_player_is_invulnerable() -> None:
+    # Arrange
+    player = Player()
+
+    # Act
+    player.take_damage()
+
+    player.take_damage()
+
+    # Assert
+    assert player.energy == PLAYER_MAX_ENERGY - 1
+
+
+def test_player_update_expires_invulnerability() -> None:
+    # Arrange
+    player = Player()
+    player.take_damage()
+
+    # Act
+    player.update(PLAYER_INVULNERABILITY_TIME)
+
+    # Assert
+    assert player.invulnerability_time_left == 0.0
+    assert player.is_invulnerable is False

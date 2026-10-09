@@ -24,17 +24,18 @@ class Hud:
         remaining_crystals: int,
         total_crystals: int,
         time_left: float,
+        energy: int,
     ) -> None:
         hud_rect = pygame.Rect(layout.hud_rect)
         pygame.draw.rect(screen, HUD_BACKGROUND_COLOR, hud_rect)
 
         collected_crystals = total_crystals - remaining_crystals
-
-        crystal_text = f"Kryształy: {collected_crystals} / {total_crystals}"
-        remaining_text = f"Pozostało: {remaining_crystals}"
-        score_text = f"Punkty: {score}"
-        time_text = f"Czas: {math.ceil(time_left)} s"
-        text = f"| {crystal_text:^25}| {remaining_text:^20}| {score_text:^15}| {time_text:^15}"
+        text = (
+            f"Kryształy: {collected_crystals}/{total_crystals}   "
+            f"Punkty: {score}   "
+            f"Czas: {math.ceil(time_left)} s   "
+            f"Energia: {energy}"
+        )
 
         font_size = max(1, round(HUD_FONT_SIZE * layout.ui_scale))
         if font_size != self._font_size:

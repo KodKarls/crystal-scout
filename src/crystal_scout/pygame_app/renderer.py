@@ -1,13 +1,19 @@
 import pygame
 
-from crystal_scout.gameplay.model import GameState, GameStatus
+from crystal_scout.gameplay.model import GameState, GameStatus, LossReason
 from crystal_scout.pygame_app.config import (
     BACKGROUND_COLOR,
     CRYSTAL_COLOR,
+    DRONE_BORDER_REFERENCE_RADIUS,
+    DRONE_COLOR,
+    DRONE_INNER_COLOR,
+    DRONE_INNER_SCALE,
     GATE_LOCKED_COLOR,
     GATE_OPEN_COLOR,
     GATE_OUTLINE_REFERENCE_WIDTH,
     PLAYER_COLOR,
+    PLAYER_FLASH_RATE,
+    PLAYER_INVULNERABLE_COLOR,
     RESULT_FONT_SIZE,
     RESULT_PANEL_COLOR,
     RESULT_TEXT_COLOR,
@@ -55,7 +61,25 @@ class Renderer:
         for wall in state.walls:
             pygame.draw.rect(self.screen, WALL_COLOR, self.viewport.project_rect(wall.rect))
 
-        pygame.draw.rect(self.screen, PLAYER_COLOR, self.viewport.project_rect(state.player.rect))
+        for drone in state.drones:
+            drone_rect = pygame.Rect(self.viewport.project_rect(drone.rect))
+            drone_radius = max(1, round(DRONE_BORDER_REFERENCE_RADIUS * self.layout.ui_scale))
+            pygame.draw.rect(self.screen, DRONE_COLOR, drone_rect, border_radius=drone_radius)
+
+            inner_width = max(1, round(drone_rect.width * DRONE_INNER_SCALE))
+            inner_height = max(1, round(drone_rect.height * DRONE_INNER_SCALE))
+            inner_rect = pygame.Rect(0, 0, inner_width, inner_height)
+            inner_rect.center = drone_rect.center
+            pygame.draw.rect(self.screen, DRONE_INNER_COLOR, inner_rect)
+
+        player_color = PLAYER_COLOR
+        if (
+            state.player.is_invulnerable
+            and int(state.player.invulnerability_time_left * PLAYER_FLASH_RATE) % 2 == 0
+        ):
+            player_color = PLAYER_INVULNERABLE_COLOR
+
+        pygame.draw.rect(self.screen, player_color, self.viewport.project_rect(state.player.rect))
 
         self.hud.draw(
             self.screen,
@@ -64,18 +88,24 @@ class Renderer:
             remaining_crystals=len(state.crystals),
             total_crystals=state.total_crystals,
             time_left=state.time_left,
+            energy=state.player.energy,
         )
 
         if state.status is not GameStatus.PLAYING:
-            self._draw_result_panel(state.status)
+            self._draw_result_panel(state)
 
-    def _draw_result_panel(self, status: GameStatus) -> None:
+    def _draw_result_panel(self, state: GameState) -> None:
         panel = pygame.Rect(self.layout.result_panel_rect)
         pygame.draw.rect(self.screen, RESULT_PANEL_COLOR, panel, border_radius=12)
 
-        message = (
-            "Wygrana! R - nowa gra" if status is GameStatus.WON else "Czas minął. R - nowa gra"
-        )
+        if state.status is GameStatus.WON:
+            message = "Wygrana! R - nowa gra"
+        elif state.loss_reason is LossReason.ENERGY_DEPLETED:
+            message = "Brak energii. R - nowa gra"
+        elif state.loss_reason is LossReason.TIME_EXPIRED:
+            message = "Czas minął. R - nowa gra"
+        else:
+            message = "Przegrana. R - nowa gra"
 
         font_size = max(1, round(RESULT_FONT_SIZE * self.layout.ui_scale))
         if font_size != self._result_font_size:

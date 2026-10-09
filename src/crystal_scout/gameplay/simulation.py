@@ -1,7 +1,7 @@
 from crystal_scout.gameplay.collision import CollisionSystem
 from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL
 from crystal_scout.gameplay.geometry import Rect
-from crystal_scout.gameplay.model import GameState, GameStatus
+from crystal_scout.gameplay.model import GameState, GameStatus, LossReason
 from crystal_scout.gameplay.player import PlayerInput
 
 
@@ -18,8 +18,10 @@ class GameplaySimulation:
         self.state.time_left = max(0.0, self.state.time_left - dt)
         if self.state.time_left <= 0.0:
             self.state.status = GameStatus.LOST
+            self.state.loss_reason = LossReason.TIME_EXPIRED
             return
 
+        self.state.player.update(dt)
         movement = self.state.player.get_movement(player_input, dt)
 
         self.collision_system.move(
@@ -34,6 +36,19 @@ class GameplaySimulation:
             if crystal.collides_with(self.state.player.rect):
                 self.state.crystals.remove(crystal)
                 self.state.score += POINTS_PER_CRYSTAL
+
+        for drone in self.state.drones:
+            drone.update(dt)
+
+        for drone in self.state.drones:
+            if self.state.player.rect.intersects(drone.rect):
+                self.state.player.take_damage()
+                break
+
+        if self.state.player.energy <= 0:
+            self.state.status = GameStatus.LOST
+            self.state.loss_reason = LossReason.ENERGY_DEPLETED
+            return
 
         if self.state.gate_open and self.state.player.rect.intersects(self.state.gate):
             self.state.status = GameStatus.WON
