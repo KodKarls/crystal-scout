@@ -46,5 +46,6 @@ def test_display_settings_allow_custom_window_size() -> None:
 def test_display_settings_reject_non_positive_window_dimensions(
     window_size: tuple[int, int],
 ) -> None:
+    # Arrange / Act / Assert
     with pytest.raises(ValueError, match="Window dimensions must be positive"):
         DisplaySettings(window_size=window_size)

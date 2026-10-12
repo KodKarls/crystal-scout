@@ -15,13 +15,9 @@ from crystal_scout.gameplay.level import (
 
 def make_level() -> LevelDefinition:
     return LevelDefinition(
+        player_spawn=(0.75, 0.5),
         crystal_positions=((1.5, 2.0), (4.0, 5.0)),
-        walls=(
-            WallDefinition(
-                position=(2.5, 3.0),
-                size=(0.5, 1.5),
-            ),
-        ),
+        walls=(WallDefinition(position=(2.5, 3.0), size=(0.5, 1.5)),),
         gate=GateDefinition(position=(10.5, 4.5), size=(0.7, 0.7)),
         drones=(
             DroneDefinition(
@@ -36,28 +32,67 @@ def make_level() -> LevelDefinition:
     )
 
 
-def test_create_game_state_builds_world_from_level_definition() -> None:
+def make_patrol_rect(definition: DroneDefinition) -> Rect:
+    if definition.axis is PatrolAxis.HORIZONTAL:
+        return Rect(
+            definition.lower,
+            definition.position[1],
+            definition.upper - definition.lower + DRONE_SIZE,
+            DRONE_SIZE,
+        )
+
+    return Rect(
+        definition.position[0],
+        definition.lower,
+        DRONE_SIZE,
+        definition.upper - definition.lower + DRONE_SIZE,
+    )
+
+
+def test_create_game_state_uses_level_spawn_time_and_gate() -> None:
     # Arrange
     level = make_level()
 
     # Act
     state = create_game_state(level)
 
-    centers = [crystal.rect.center for crystal in state.crystals]
     # Assert
-    assert centers[0] == pytest.approx((1.5, 2.0))
-    assert centers[1] == pytest.approx((4.0, 5.0))
-    assert state.walls[0].rect.topleft == pytest.approx((2.5, 3.0))
-    assert state.walls[0].rect.size == pytest.approx((0.5, 1.5))
-    assert state.gate.topleft == pytest.approx((10.5, 4.5))
-    assert state.gate.size == pytest.approx((0.7, 0.7))
-    assert state.drones[0].rect.topleft == pytest.approx((6.0, 3.0))
-    assert state.drones[0].axis is PatrolAxis.HORIZONTAL
-    assert state.drones[0].lower == pytest.approx(5.0)
-    assert state.drones[0].upper == pytest.approx(7.0)
-    assert state.drones[0].speed == pytest.approx(1.25)
-    assert state.time_left == pytest.approx(45.0)
-    assert state.total_crystals == 2
+    assert state.player.rect.topleft == pytest.approx(level.player_spawn)
+    assert state.gate.topleft == pytest.approx(level.gate.position)
+    assert state.gate.size == pytest.approx(level.gate.size)
+    assert state.time_left == pytest.approx(level.time_limit)
+
+
+def test_create_game_state_builds_crystals_and_walls() -> None:
+    # Arrange
+    level = make_level()
+
+    # Act
+    state = create_game_state(level)
+
+    # Assert
+    crystal_centers = [crystal.rect.center for crystal in state.crystals]
+    for actual, expected in zip(crystal_centers, level.crystal_positions, strict=True):
+        assert actual == pytest.approx(expected)
+
+    assert state.total_crystals == len(level.crystal_positions)
+    assert state.walls[0].rect.topleft == pytest.approx(level.walls[0].position)
+    assert state.walls[0].rect.size == pytest.approx(level.walls[0].size)
+
+
+def test_create_game_state_builds_drones() -> None:
+    # Arrange
+    level = make_level()
+
+    # Act
+    state = create_game_state(level)
+
+    # Assert
+    assert state.drones[0].rect.topleft == pytest.approx(level.drones[0].position)
+    assert state.drones[0].axis is level.drones[0].axis
+    assert state.drones[0].lower == pytest.approx(level.drones[0].lower)
+    assert state.drones[0].upper == pytest.approx(level.drones[0].upper)
+    assert state.drones[0].speed == pytest.approx(level.drones[0].speed)
 
 
 def test_create_game_state_returns_independent_runtime_state() -> None:
@@ -99,12 +134,17 @@ def test_default_level_entities_fit_world_bounds() -> None:
 
 
 def test_default_drone_patrols_fit_world_bounds() -> None:
+    # Arrange
+    world_bounds = Rect(0.0, 0.0, WORLD_WIDTH, WORLD_HEIGHT)
+
     # Act / Assert
     for definition in DEFAULT_LEVEL.drones:
-        if definition.axis is PatrolAxis.HORIZONTAL:
-            assert 0.0 <= definition.lower <= definition.upper <= WORLD_WIDTH
-        else:
-            assert 0.0 <= definition.lower <= definition.upper <= WORLD_HEIGHT
+        patrol_rect = make_patrol_rect(definition)
+
+        assert patrol_rect.left >= world_bounds.left
+        assert patrol_rect.right <= world_bounds.right
+        assert patrol_rect.top >= world_bounds.top
+        assert patrol_rect.bottom <= world_bounds.bottom
 
 
 def test_default_drone_patrols_do_not_cross_walls() -> None:
@@ -112,21 +152,8 @@ def test_default_drone_patrols_do_not_cross_walls() -> None:
     state = create_game_state(DEFAULT_LEVEL)
 
     # Act
-    for drone, definition in zip(state.drones, DEFAULT_LEVEL.drones, strict=True):
-        if definition.axis is PatrolAxis.HORIZONTAL:
-            patrol_rect = Rect(
-                definition.lower,
-                drone.rect.y,
-                definition.upper - definition.lower + DRONE_SIZE,
-                DRONE_SIZE,
-            )
-        else:
-            patrol_rect = Rect(
-                drone.rect.x,
-                definition.lower,
-                DRONE_SIZE,
-                definition.upper - definition.lower + DRONE_SIZE,
-            )
+    for definition in DEFAULT_LEVEL.drones:
+        patrol_rect = make_patrol_rect(definition)
 
         # Assert
         assert all(not patrol_rect.intersects(wall.rect) for wall in state.walls)

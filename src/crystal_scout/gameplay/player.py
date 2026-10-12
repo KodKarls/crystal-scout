@@ -4,7 +4,6 @@ from crystal_scout.gameplay.config import (
     MAX_MOVE_DT,
     PLAYER_INVULNERABILITY_TIME,
     PLAYER_MAX_ENERGY,
-    PLAYER_POSITION,
     PLAYER_SIZE,
     PLAYER_SPEED,
 )
@@ -18,7 +17,7 @@ class PlayerInput:
 
 
 class Player:
-    def __init__(self, position: tuple[float, float] = PLAYER_POSITION) -> None:
+    def __init__(self, position: tuple[float, float]) -> None:
         self.position = Vec2(*position)
         self.rect = Rect(*position, PLAYER_SIZE, PLAYER_SIZE)
         self.energy = PLAYER_MAX_ENERGY

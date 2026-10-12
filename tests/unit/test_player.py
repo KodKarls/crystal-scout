@@ -4,33 +4,22 @@ from crystal_scout.gameplay.config import (
     MAX_MOVE_DT,
     PLAYER_INVULNERABILITY_TIME,
     PLAYER_MAX_ENERGY,
-    PLAYER_POSITION,
     PLAYER_SIZE,
     PLAYER_SPEED,
 )
 from crystal_scout.gameplay.player import Player, PlayerInput
 
+PLAYER_POSITION = (1.0, 1.0)
 
-def test_player_initializes_at_default_position() -> None:
+
+def test_player_initializes_at_given_position() -> None:
     # Arrange
-    player = Player()
+    player = Player(PLAYER_POSITION)
 
     # Act / Assert
     assert (player.position.x, player.position.y) == pytest.approx(PLAYER_POSITION)
     assert player.rect.topleft == pytest.approx(PLAYER_POSITION)
     assert player.rect.size == pytest.approx((PLAYER_SIZE, PLAYER_SIZE))
-
-
-def test_player_accepts_custom_world_position() -> None:
-    # Arrange
-    position = (2.5, 3.25)
-
-    # Act
-    player = Player(position)
-
-    # Assert
-    assert (player.position.x, player.position.y) == pytest.approx(position)
-    assert player.rect.topleft == pytest.approx(position)
 
 
 @pytest.mark.parametrize(
@@ -42,11 +31,11 @@ def test_player_accepts_custom_world_position() -> None:
         (PlayerInput(move_y=1), (0, 1)),
     ],
 )
-def test_player_moves_in_cardinal_direction(
+def test_get_movement_uses_requested_cardinal_direction(
     player_input: PlayerInput, expected_direction: tuple[int, int]
 ) -> None:
     # Arrange
-    player = Player()
+    player = Player(PLAYER_POSITION)
     dt = 0.02
 
     # Act
@@ -54,7 +43,6 @@ def test_player_moves_in_cardinal_direction(
 
     # Assert
     distance = PLAYER_SPEED * dt
-
     assert (movement.x, movement.y) == pytest.approx(
         (
             expected_direction[0] * distance,
@@ -63,9 +51,9 @@ def test_player_moves_in_cardinal_direction(
     )
 
 
-def test_player_does_not_move_without_input() -> None:
+def test_get_movement_returns_zero_without_input() -> None:
     # Arrange
-    player = Player()
+    player = Player(PLAYER_POSITION)
 
     # Act
     movement = player.get_movement(PlayerInput(), 0.02)
@@ -74,9 +62,9 @@ def test_player_does_not_move_without_input() -> None:
     assert (movement.x, movement.y) == pytest.approx((0, 0))
 
 
-def test_diagonal_movement_is_not_faster() -> None:
+def test_get_movement_normalizes_diagonal_input() -> None:
     # Arrange
-    player = Player()
+    player = Player(PLAYER_POSITION)
     dt = 0.02
 
     # Act
@@ -87,9 +75,9 @@ def test_diagonal_movement_is_not_faster() -> None:
     assert diagonal_movement.length() == pytest.approx(straight_movement.length())
 
 
-def test_movement_scales_with_dt() -> None:
+def test_get_movement_scales_with_dt() -> None:
     # Arrange
-    player = Player()
+    player = Player(PLAYER_POSITION)
     player_input = PlayerInput(move_x=1)
 
     # Act
@@ -100,9 +88,9 @@ def test_movement_scales_with_dt() -> None:
     assert long_movement.x == pytest.approx(short_movement.x * 2)
 
 
-def test_dt_is_limited_by_max_move_dt() -> None:
+def test_get_movement_caps_large_dt() -> None:
     # Arrange
-    player = Player()
+    player = Player(PLAYER_POSITION)
     player_input = PlayerInput(move_x=1)
 
     # Act
@@ -116,10 +104,10 @@ def test_dt_is_limited_by_max_move_dt() -> None:
 
 
 def test_player_starts_with_full_energy_and_no_invulnerability() -> None:
-    # Act
-    player = Player()
+    # Arrange
+    player = Player(PLAYER_POSITION)
 
-    # Assert
+    # Act / Assert
     assert player.energy == PLAYER_MAX_ENERGY
     assert player.invulnerability_time_left == 0.0
     assert player.is_invulnerable is False
@@ -127,7 +115,7 @@ def test_player_starts_with_full_energy_and_no_invulnerability() -> None:
 
 def test_take_damage_reduces_energy_and_starts_invulnerability() -> None:
     # Arrange
-    player = Player()
+    player = Player(PLAYER_POSITION)
 
     # Act
     player.take_damage()
@@ -140,11 +128,10 @@ def test_take_damage_reduces_energy_and_starts_invulnerability() -> None:
 
 def test_take_damage_is_ignored_while_player_is_invulnerable() -> None:
     # Arrange
-    player = Player()
+    player = Player(PLAYER_POSITION)
 
     # Act
     player.take_damage()
-
     player.take_damage()
 
     # Assert
@@ -153,10 +140,10 @@ def test_take_damage_is_ignored_while_player_is_invulnerable() -> None:
 
 def test_player_update_expires_invulnerability() -> None:
     # Arrange
-    player = Player()
-    player.take_damage()
+    player = Player(PLAYER_POSITION)
 
     # Act
+    player.take_damage()
     player.update(PLAYER_INVULNERABILITY_TIME)
 
     # Assert

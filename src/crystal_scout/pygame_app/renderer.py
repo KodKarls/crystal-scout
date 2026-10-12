@@ -34,8 +34,6 @@ class Renderer:
         self._result_font = pygame.font.Font(None, self._result_font_size)
 
     def render(self, state: GameState) -> None:
-        self.layout = ScreenLayout(self.screen.get_size())
-        self.viewport = WorldViewport(self.layout.world_rect)
         self.screen.fill(BACKGROUND_COLOR)
 
         gate_color = GATE_OPEN_COLOR if state.gate_open else GATE_LOCKED_COLOR

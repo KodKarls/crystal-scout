@@ -31,6 +31,7 @@ class DroneDefinition:
 
 @dataclass(frozen=True)
 class LevelDefinition:
+    player_spawn: tuple[float, float]
     crystal_positions: tuple[tuple[float, float], ...]
     walls: tuple[WallDefinition, ...]
     gate: GateDefinition
@@ -39,6 +40,7 @@ class LevelDefinition:
 
 
 DEFAULT_LEVEL = LevelDefinition(
+    player_spawn=(0.8, 0.4),
     crystal_positions=(
         (1.625, 5.5),
         (4.125, 1.0),
@@ -74,7 +76,7 @@ DEFAULT_LEVEL = LevelDefinition(
 
 def create_game_state(level: LevelDefinition) -> GameState:
     return GameState(
-        player=Player(),
+        player=Player(level.player_spawn),
         gate=Rect(*level.gate.position, *level.gate.size),
         time_left=level.time_limit,
         crystals=[Crystal(position) for position in level.crystal_positions],
