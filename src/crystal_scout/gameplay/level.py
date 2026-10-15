@@ -31,6 +31,7 @@ class DroneDefinition:
 
 @dataclass(frozen=True)
 class LevelDefinition:
+    name: str
     player_spawn: tuple[float, float]
     crystal_positions: tuple[tuple[float, float], ...]
     walls: tuple[WallDefinition, ...]
@@ -40,6 +41,7 @@ class LevelDefinition:
 
 
 DEFAULT_LEVEL = LevelDefinition(
+    name="Sektor wydobywczy",
     player_spawn=(0.8, 0.4),
     crystal_positions=(
         (1.625, 5.5),
@@ -71,6 +73,88 @@ DEFAULT_LEVEL = LevelDefinition(
         ),
     ),
     time_limit=90.0,
+)
+
+
+SECOND_LEVEL = LevelDefinition(
+    name="Stacja zasilania",
+    player_spawn=(0.8, 0.4),
+    crystal_positions=(
+        (1.0, 4.9),
+        (3.4, 1.1),
+        (5.8, 4.8),
+        (8.5, 1.2),
+        (10.7, 4.9),
+        (6.7, 2.5),
+    ),
+    walls=(
+        WallDefinition((2.5, 1.2), (0.5, 3.2)),
+        WallDefinition((5.0, 0.0), (0.5, 2.3)),
+        WallDefinition((7.5, 3.5), (0.5, 2.5)),
+    ),
+    gate=GateDefinition((11.1, 4.1), (0.7, 0.7)),
+    drones=(
+        DroneDefinition(
+            (3.5, 4.5),
+            PatrolAxis.HORIZONTAL,
+            3.5,
+            6.5,
+            1.3,
+        ),
+        DroneDefinition(
+            (9.3, 1.0),
+            PatrolAxis.VERTICAL,
+            1.0,
+            4.7,
+            1.2,
+        ),
+    ),
+    time_limit=100.0,
+)
+
+
+THIRD_LEVEL = LevelDefinition(
+    name="Rdzen stacji",
+    player_spawn=(0.8, 0.4),
+    crystal_positions=(
+        (1.3, 5.1),
+        (3.5, 0.9),
+        (5.8, 5.0),
+        (8.9, 0.9),
+        (10.9, 5.0),
+        (4.4, 3.1),
+        (7.0, 2.4),
+    ),
+    walls=(
+        WallDefinition((2.6, 1.4), (0.5, 3.0)),
+        WallDefinition((5.1, 0.0), (0.5, 2.2)),
+        WallDefinition((8.0, 3.3), (2.0, 0.5)),
+    ),
+    gate=GateDefinition((11.1, 4.1), (0.7, 0.7)),
+    drones=(
+        DroneDefinition(
+            (3.8, 4.5),
+            PatrolAxis.HORIZONTAL,
+            3.8,
+            7.0,
+            1.4,
+        ),
+        DroneDefinition(
+            (10.2, 0.8),
+            PatrolAxis.VERTICAL,
+            0.8,
+            4.7,
+            1.3,
+        ),
+    ),
+    time_limit=110.0,
+)
+
+
+LEVELS: tuple[LevelDefinition, ...] = (
+    DEFAULT_LEVEL,
+    SECOND_LEVEL,
+    THIRD_LEVEL,
 )
 
 

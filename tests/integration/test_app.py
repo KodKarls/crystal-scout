@@ -156,3 +156,29 @@ def test_run_quits_pygame_after_unexpected_error(
         game.run()
 
     assert pygame.get_init() is False
+
+
+def test_enter_advances_completed_level(game: Game) -> None:
+    # Arrange
+    game.state.status = GameStatus.LEVEL_COMPLETE
+    previous_state = game.state
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+
+    # Act
+    game.handle_events()
+
+    # Assert
+    assert game.campaign.level_index == 1
+    assert game.state is not previous_state
+    assert game.simulation.state is game.state
+
+
+def test_enter_does_not_advance_playing_level(game: Game) -> None:
+    # Arrange
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+
+    # Act
+    game.handle_events()
+
+    # Assert
+    assert game.campaign.level_index == 0

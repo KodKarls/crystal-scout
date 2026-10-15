@@ -25,12 +25,16 @@ class Hud:
         total_crystals: int,
         time_left: float,
         energy: int,
+        level_name: str = "",
+        level_number: int = 1,
+        level_count: int = 1,
     ) -> None:
         hud_rect = pygame.Rect(layout.hud_rect)
         pygame.draw.rect(screen, HUD_BACKGROUND_COLOR, hud_rect)
 
         collected_crystals = total_crystals - remaining_crystals
         text = (
+            f"{level_name} ({level_number}/{level_count})   "
             f"Kryształy: {collected_crystals}/{total_crystals}   "
             f"Punkty: {score}   "
             f"Czas: {math.ceil(time_left)} s   "

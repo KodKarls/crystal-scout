@@ -10,6 +10,7 @@ from crystal_scout.gameplay.wall import Wall
 
 class GameStatus(StrEnum):
     PLAYING = "playing"
+    LEVEL_COMPLETE = "level_complete"
     WON = "won"
     LOST = "lost"
 

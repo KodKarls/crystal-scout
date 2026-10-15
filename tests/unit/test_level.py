@@ -15,6 +15,7 @@ from crystal_scout.gameplay.level import (
 
 def make_level() -> LevelDefinition:
     return LevelDefinition(
+        name="Testowa komnata",
         player_spawn=(0.75, 0.5),
         crystal_positions=((1.5, 2.0), (4.0, 5.0)),
         walls=(WallDefinition(position=(2.5, 3.0), size=(0.5, 1.5)),),

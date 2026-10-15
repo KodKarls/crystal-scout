@@ -33,7 +33,13 @@ class Renderer:
         self._result_font_size = RESULT_FONT_SIZE
         self._result_font = pygame.font.Font(None, self._result_font_size)
 
-    def render(self, state: GameState) -> None:
+    def render(
+        self,
+        state: GameState,
+        level_name: str = "",
+        level_number: int = 1,
+        level_count: int = 1,
+    ) -> None:
         self.screen.fill(BACKGROUND_COLOR)
 
         gate_color = GATE_OPEN_COLOR if state.gate_open else GATE_LOCKED_COLOR
@@ -87,6 +93,9 @@ class Renderer:
             total_crystals=state.total_crystals,
             time_left=state.time_left,
             energy=state.player.energy,
+            level_name=level_name,
+            level_number=level_number,
+            level_count=level_count,
         )
 
         if state.status is not GameStatus.PLAYING:
@@ -96,7 +105,9 @@ class Renderer:
         panel = pygame.Rect(self.layout.result_panel_rect)
         pygame.draw.rect(self.screen, RESULT_PANEL_COLOR, panel, border_radius=12)
 
-        if state.status is GameStatus.WON:
+        if state.status is GameStatus.LEVEL_COMPLETE:
+            message = "Komnata ukończona! Enter - następna"
+        elif state.status is GameStatus.WON:
             message = "Wygrana! R - nowa gra"
         elif state.loss_reason is LossReason.ENERGY_DEPLETED:
             message = "Brak energii. R - nowa gra"

@@ -1,11 +1,9 @@
 import pygame
 
-from crystal_scout.gameplay.config import WORLD_HEIGHT, WORLD_WIDTH
-from crystal_scout.gameplay.geometry import Rect
-from crystal_scout.gameplay.level import DEFAULT_LEVEL, LevelDefinition, create_game_state
+from crystal_scout.gameplay.campaign import Campaign
+from crystal_scout.gameplay.level import LEVELS, LevelDefinition
 from crystal_scout.gameplay.model import GameStatus
 from crystal_scout.gameplay.player import PlayerInput
-from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.display import DEFAULT_DISPLAY_SETTINGS, DisplaySettings
 from crystal_scout.pygame_app.input import read_player_input
@@ -15,12 +13,12 @@ from crystal_scout.pygame_app.renderer import Renderer
 class Game:
     def __init__(
         self,
-        level: LevelDefinition = DEFAULT_LEVEL,
+        levels: tuple[LevelDefinition, ...] = LEVELS,
         display_settings: DisplaySettings = DEFAULT_DISPLAY_SETTINGS,
     ) -> None:
         pygame.init()
 
-        self.level = level
+        self.levels = levels
         self.display_settings = display_settings
         display_flags = pygame.FULLSCREEN if display_settings.fullscreen else 0
         self.screen = pygame.display.set_mode(display_settings.window_size, flags=display_flags)
@@ -32,10 +30,13 @@ class Game:
 
         self.start_new_game()
 
+    def _sync_level(self) -> None:
+        self.state = self.campaign.state
+        self.simulation = self.campaign.simulation
+
     def start_new_game(self) -> None:
-        self.state = create_game_state(self.level)
-        player_bounds = Rect(0.0, 0.0, WORLD_WIDTH, WORLD_HEIGHT)
-        self.simulation = GameplaySimulation(self.state, player_bounds)
+        self.campaign = Campaign(self.levels)
+        self._sync_level()
 
     def handle_events(self) -> None:
         for event in pygame.event.get():
@@ -49,12 +50,19 @@ class Game:
                     GameStatus.LOST,
                 }:
                     self.start_new_game()
+                elif event.key == pygame.K_RETURN and self.campaign.advance():
+                    self._sync_level()
 
     def update(self, dt: float, player_input: PlayerInput) -> None:
-        self.simulation.update(dt, player_input)
+        self.campaign.update(dt, player_input)
 
     def draw(self) -> None:
-        self.renderer.render(self.state)
+        self.renderer.render(
+            self.state,
+            level_name=self.campaign.current_level.name,
+            level_number=self.campaign.level_number,
+            level_count=self.campaign.level_count,
+        )
 
     def run(self) -> None:
         try:
