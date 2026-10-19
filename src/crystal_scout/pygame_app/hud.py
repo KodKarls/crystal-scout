@@ -3,12 +3,14 @@ import math
 import pygame
 
 from crystal_scout.pygame_app.config import (
-    HUD_BACKGROUND_COLOR,
     HUD_FONT_SIZE,
     HUD_PADDING,
-    HUD_TEXT_COLOR,
 )
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
+from crystal_scout.pygame_app.theme import (
+    HUD_BACKGROUND_COLOR,
+    HUD_TEXT_COLOR,
+)
 
 
 class Hud:

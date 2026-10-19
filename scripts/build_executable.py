@@ -15,6 +15,7 @@ def main() -> None:
             "--onedir",
             "--name=CrystalScout",
             f"--paths={ROOT / 'src'}",
+            "--collect-data=crystal_scout",
             str(ENTRYPOINT),
         ]
     )

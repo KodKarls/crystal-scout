@@ -1,32 +1,29 @@
 import pygame
 
+from crystal_scout.gameplay.drone import PatrolAxis
 from crystal_scout.gameplay.model import GameState, GameStatus, LossReason
+from crystal_scout.pygame_app.assets import Assets
 from crystal_scout.pygame_app.config import (
-    BACKGROUND_COLOR,
-    CRYSTAL_COLOR,
-    DRONE_BORDER_REFERENCE_RADIUS,
-    DRONE_COLOR,
-    DRONE_INNER_COLOR,
-    DRONE_INNER_SCALE,
-    GATE_LOCKED_COLOR,
-    GATE_OPEN_COLOR,
-    GATE_OUTLINE_REFERENCE_WIDTH,
-    PLAYER_COLOR,
     PLAYER_FLASH_RATE,
-    PLAYER_INVULNERABLE_COLOR,
     RESULT_FONT_SIZE,
-    RESULT_PANEL_COLOR,
-    RESULT_TEXT_COLOR,
-    WALL_COLOR,
 )
 from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
+from crystal_scout.pygame_app.theme import (
+    BACKGROUND_COLOR,
+    PLAYER_INVULNERABLE_COLOR,
+    RESULT_PANEL_COLOR,
+    RESULT_TEXT_COLOR,
+)
 from crystal_scout.pygame_app.viewport import WorldViewport
+
+TILE_WORLD_SIZE = 0.5
 
 
 class Renderer:
     def __init__(self, screen: pygame.Surface) -> None:
         self.screen = screen
+        self.assets = Assets()
         self.hud = Hud()
         self.layout = ScreenLayout(screen.get_size())
         self.viewport = WorldViewport(self.layout.world_rect)
@@ -39,51 +36,59 @@ class Renderer:
         level_name: str = "",
         level_number: int = 1,
         level_count: int = 1,
+        animation_time: float | None = None,
     ) -> None:
-        self.screen.fill(BACKGROUND_COLOR)
+        """Draw one frame; animation_time allows deterministic rendering in tests."""
 
-        gate_color = GATE_OPEN_COLOR if state.gate_open else GATE_LOCKED_COLOR
-        gate_width = max(1, round(GATE_OUTLINE_REFERENCE_WIDTH * self.layout.ui_scale))
-        pygame.draw.rect(
-            self.screen,
-            gate_color,
-            self.viewport.project_rect(state.gate),
-            width=gate_width,
-            border_radius=gate_width * 2,
+        if animation_time is None:
+            animation_time = pygame.time.get_ticks() / 1000.0
+
+        self.screen.fill(BACKGROUND_COLOR)
+        self._draw_floor()
+
+        gate_frame = self.assets.animation_frame(animation_time, 4, 4.0)
+        gate_name = f"gate_open_{gate_frame}" if state.gate_open else f"gate_closed_{gate_frame}"
+        self.assets.blit(
+            self.screen, gate_name, pygame.Rect(self.viewport.project_rect(state.gate))
         )
 
         for crystal in state.crystals:
-            crystal_rect = pygame.Rect(self.viewport.project_rect(crystal.rect))
-            points = [
-                crystal_rect.midtop,
-                crystal_rect.midright,
-                crystal_rect.midbottom,
-                crystal_rect.midleft,
-            ]
-            pygame.draw.polygon(self.screen, CRYSTAL_COLOR, points)
+            # Small per-crystal offsets stop a completely synchronized blinking effect.
+            phase = crystal.rect.left * 0.17 + crystal.rect.top * 0.23
+            frame = self.assets.animation_frame(animation_time + phase, 6, 5.0)
+            self.assets.blit(
+                self.screen,
+                f"crystal_{frame}",
+                pygame.Rect(self.viewport.project_rect(crystal.rect)),
+            )
 
         for wall in state.walls:
-            pygame.draw.rect(self.screen, WALL_COLOR, self.viewport.project_rect(wall.rect))
+            wall_rect = pygame.Rect(self.viewport.project_rect(wall.rect))
+            tile_index = (round(wall.rect.left * 2) + round(wall.rect.top * 2)) % 8
+            self._draw_tiled_rect(wall_rect, "wall", tile_index)
 
         for drone in state.drones:
-            drone_rect = pygame.Rect(self.viewport.project_rect(drone.rect))
-            drone_radius = max(1, round(DRONE_BORDER_REFERENCE_RADIUS * self.layout.ui_scale))
-            pygame.draw.rect(self.screen, DRONE_COLOR, drone_rect, border_radius=drone_radius)
+            orientation = "horizontal" if drone.axis is PatrolAxis.HORIZONTAL else "vertical"
+            frame = self.assets.animation_frame(animation_time, 6, 8.0)
+            self.assets.blit(
+                self.screen,
+                f"drone_{orientation}_{frame}",
+                pygame.Rect(self.viewport.project_rect(drone.rect)),
+            )
 
-            inner_width = max(1, round(drone_rect.width * DRONE_INNER_SCALE))
-            inner_height = max(1, round(drone_rect.height * DRONE_INNER_SCALE))
-            inner_rect = pygame.Rect(0, 0, inner_width, inner_height)
-            inner_rect.center = drone_rect.center
-            pygame.draw.rect(self.screen, DRONE_INNER_COLOR, inner_rect)
-
-        player_color = PLAYER_COLOR
+        player_frame = self.assets.animation_frame(animation_time, 4, 3.0)
+        player_rect = pygame.Rect(self.viewport.project_rect(state.player.rect))
+        player_sprite = self.assets.scaled(f"player_idle_{player_frame}", player_rect.size)
         if (
             state.player.is_invulnerable
             and int(state.player.invulnerability_time_left * PLAYER_FLASH_RATE) % 2 == 0
         ):
-            player_color = PLAYER_INVULNERABLE_COLOR
-
-        pygame.draw.rect(self.screen, player_color, self.viewport.project_rect(state.player.rect))
+            # Tint only opaque sprite pixels rather than flashing a collision box.
+            flash_sprite = player_sprite.copy()
+            flash_sprite.fill(PLAYER_INVULNERABLE_COLOR, special_flags=pygame.BLEND_RGB_MAX)
+            self.screen.blit(flash_sprite, player_rect)
+        else:
+            self.screen.blit(player_sprite, player_rect)
 
         self.hud.draw(
             self.screen,
@@ -100,6 +105,37 @@ class Renderer:
 
         if state.status is not GameStatus.PLAYING:
             self._draw_result_panel(state)
+
+    def _draw_floor(self) -> None:
+        content_rect = pygame.Rect(self.viewport.content_rect)
+        tile_size = max(1, round(self.viewport.scale * TILE_WORLD_SIZE))
+        original_clip = self.screen.get_clip()
+        self.screen.set_clip(content_rect)
+
+        for iy, y in enumerate(range(content_rect.top, content_rect.bottom, tile_size)):
+            for ix, x in enumerate(range(content_rect.left, content_rect.right, tile_size)):
+                name = f"floor_{(ix * 3 + iy * 5) % 6}"
+                self.assets.blit(self.screen, name, pygame.Rect(x, y, tile_size, tile_size))
+
+        self.screen.set_clip(original_clip)
+
+    def _draw_tiled_rect(self, rect: pygame.Rect, prefix: str, variant: int) -> None:
+        tile_size = max(1, round(self.viewport.scale * TILE_WORLD_SIZE))
+        original_clip = self.screen.get_clip()
+        self.screen.set_clip(rect.clip(original_clip))
+
+        for y in range(rect.top, rect.bottom, tile_size):
+            for x in range(rect.left, rect.right, tile_size):
+                tile_number = (
+                    variant + (x - rect.left) // tile_size + (y - rect.top) // tile_size
+                ) % 8
+                self.assets.blit(
+                    self.screen,
+                    f"{prefix}_{tile_number}",
+                    pygame.Rect(x, y, tile_size, tile_size),
+                )
+
+        self.screen.set_clip(original_clip)
 
     def _draw_result_panel(self, state: GameState) -> None:
         panel = pygame.Rect(self.layout.result_panel_rect)
