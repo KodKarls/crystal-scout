@@ -1,9 +1,17 @@
 import pytest
 
-from crystal_scout.gameplay.config import POINTS_PER_CRYSTAL, WORLD_HEIGHT, WORLD_WIDTH
+from crystal_scout.gameplay.collision import circle_intersects_rect
+from crystal_scout.gameplay.config import (
+    GATE_ACTIVATION_RADIUS,
+    PLAYER_HITBOX_RADIUS,
+    POINTS_PER_CRYSTAL,
+    WORLD_HEIGHT,
+    WORLD_WIDTH,
+)
 from crystal_scout.gameplay.crystal import Crystal
 from crystal_scout.gameplay.drone import Drone, PatrolAxis
-from crystal_scout.gameplay.geometry import Rect
+from crystal_scout.gameplay.geometry import Rect, Vec2
+from crystal_scout.gameplay.level import LEVELS, LevelDefinition, create_game_state
 from crystal_scout.gameplay.model import GameState, GameStatus, LossReason
 from crystal_scout.gameplay.player import Player, PlayerInput
 from crystal_scout.gameplay.simulation import GameplaySimulation
@@ -105,9 +113,8 @@ def test_update_respects_walls() -> None:
     actual_position = (simulation.state.player.position.x, simulation.state.player.position.y)
 
     # Assert
-    assert actual_position == pytest.approx((1.1, 1.0))
-    assert simulation.state.player.rect.right == pytest.approx(wall.rect.left)
-    assert not simulation.state.player.rect.intersects(wall.rect)
+    assert actual_position == pytest.approx((1.125, 1.0))
+    assert not circle_intersects_rect(simulation.state.player.hitbox, wall.rect)
 
 
 def test_update_collects_colliding_crystal_and_adds_points() -> None:
@@ -240,3 +247,210 @@ def test_timeout_takes_priority_over_entering_open_gate() -> None:
     # Assert
     assert simulation.state.status is GameStatus.LOST
     assert simulation.state.loss_reason is LossReason.TIME_EXPIRED
+
+
+def test_player_reaches_circle_tangent_to_wall_without_sprite_blocking() -> None:
+    # Arrange
+    wall = Wall((1.9, 1.0), (0.5, 1.5))
+    simulation = make_simulation(walls=[wall], crystals=[Crystal((4, 4))])
+
+    # Act
+    for _ in range(5):
+        simulation.update(0.05, PlayerInput(move_x=1))
+
+    # Assert
+    hitbox = simulation.state.player.hitbox
+    assert hitbox.center.x == pytest.approx(wall.rect.left - PLAYER_HITBOX_RADIUS)
+    assert not circle_intersects_rect(hitbox, wall.rect)
+    assert simulation.state.player.rect.right > wall.rect.left
+
+
+def test_player_slides_along_wall_without_sticking_at_corner() -> None:
+    # Arrange
+    wall = Wall((1.9, 1.0), (0.5, 1.5))
+    simulation = make_simulation(walls=[wall], crystals=[Crystal((4, 4))])
+    for _ in range(5):
+        simulation.update(0.05, PlayerInput(move_x=1))
+    before = simulation.state.player.position.y
+
+    # Act
+    simulation.update(0.05, PlayerInput(move_x=1, move_y=1))
+
+    # Assert
+    assert simulation.state.player.position.y > before
+    assert not circle_intersects_rect(simulation.state.player.hitbox, wall.rect)
+
+
+def test_player_and_drone_sprite_corners_do_not_cause_damage() -> None:
+    # Arrange
+    drone = Drone((1.7, 1.7), PatrolAxis.HORIZONTAL, 1.7, 1.7, 0)
+    simulation = make_simulation(drones=[drone], crystals=[Crystal((4, 4))])
+    initial_energy = simulation.state.player.energy
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert simulation.state.player.rect.intersects(drone.rect)
+    assert simulation.state.player.energy == initial_energy
+
+
+def test_player_and_drone_hitboxes_do_cause_damage_on_real_contact() -> None:
+    # Arrange
+    drone = Drone((1.42, 1.42), PatrolAxis.HORIZONTAL, 1.42, 1.42, 0)
+    simulation = make_simulation(drones=[drone], crystals=[Crystal((4, 4))])
+    initial_energy = simulation.state.player.energy
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert simulation.state.player.energy == initial_energy - 1
+
+
+def test_player_does_not_collect_crystal_through_sprite_corner() -> None:
+    # Arrange
+    crystal = Crystal((1.78, 1.78))
+    simulation = make_simulation(crystals=[crystal])
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert simulation.state.crystals == [crystal]
+    assert simulation.state.score == 0
+
+
+def test_open_gate_does_not_activate_on_sprite_only_corner_overlap() -> None:
+    # Arrange
+    gate = Rect(1.72, 1.72, 0.2, 0.2)
+    simulation = make_simulation(gate=gate)
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert simulation.state.player.rect.intersects(gate)
+    assert simulation.state.status is GameStatus.PLAYING
+
+
+def test_player_circle_stays_exactly_in_world_on_all_edges() -> None:
+    # Arrange
+    simulation = make_simulation(crystals=[Crystal((4, 4))])
+    player = simulation.state.player
+    player.set_hitbox_center(Vec2(PLAYER_HITBOX_RADIUS, PLAYER_HITBOX_RADIUS))
+
+    # Act
+    simulation.update(0.05, PlayerInput(move_x=-1, move_y=-1))
+
+    # Assert
+    assert player.hitbox.center.x - player.hitbox.radius == pytest.approx(0.0)
+    assert player.hitbox.center.y - player.hitbox.radius == pytest.approx(0.0)
+
+
+def test_touching_open_gate_without_reaching_its_center_does_not_win() -> None:
+    # Arrange
+    gate = Rect(1.55, 1.1, 0.7, 0.7)
+    simulation = make_simulation(gate=gate)
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert circle_intersects_rect(simulation.state.player.hitbox, gate)
+    assert simulation.state.status is GameStatus.PLAYING
+
+
+def test_player_center_inside_gate_but_far_from_middle_does_not_win() -> None:
+    # Arrange
+    gate = Rect(1.3, 1.2, 0.7, 0.7)
+    simulation = make_simulation(gate=gate)
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    cx, cy = simulation.state.player.hitbox.center.x, simulation.state.player.hitbox.center.y
+    assert gate.left < cx < gate.right
+    assert gate.top < cy < gate.bottom
+    assert simulation.state.status is GameStatus.PLAYING
+
+
+def test_entering_small_central_gate_zone_wins() -> None:
+    # Arrange
+    gate = Rect(1.15, 1.05, 0.7, 0.7)
+    simulation = make_simulation(gate=gate)
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert simulation.state.status is GameStatus.WON
+
+
+@pytest.mark.parametrize(
+    ("offset", "expected_status"),
+    [
+        (GATE_ACTIVATION_RADIUS - 0.01, GameStatus.WON),
+        (GATE_ACTIVATION_RADIUS + 0.01, GameStatus.PLAYING),
+    ],
+)
+def test_gate_activation_uses_a_small_radius_around_center(
+    offset: float, expected_status: GameStatus
+) -> None:
+    # Arrange
+    player_center = (PLAYER_POSITION[0] + 0.4, PLAYER_POSITION[1] + 0.4)
+    gate = Rect(player_center[0] + offset - 0.35, player_center[1] - 0.35, 0.7, 0.7)
+    simulation = make_simulation(gate=gate)
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert simulation.state.status is expected_status
+
+
+def test_player_must_move_into_middle_of_open_gate() -> None:
+    # Arrange
+    gate = Rect(1.28, 1.05, 0.7, 0.7)
+    simulation = make_simulation(gate=gate)
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+    initial_status = simulation.state.status
+    simulation.update(0.05, PlayerInput(move_x=1))
+
+    # Assert
+    assert initial_status is GameStatus.PLAYING
+    assert simulation.state.status is GameStatus.WON
+
+
+def test_gate_central_zone_is_round_not_square() -> None:
+    # Arrange
+    gate = Rect(1.16, 1.16, 0.7, 0.7)
+    simulation = make_simulation(gate=gate)
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert simulation.state.status is GameStatus.PLAYING
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_real_level_gate_can_be_activated_at_its_center(level: LevelDefinition) -> None:
+    # Arrange
+    state = create_game_state(level)
+    state.crystals.clear()
+    gate_center = Vec2(*state.gate.center)
+    state.player.set_hitbox_center(gate_center)
+    simulation = GameplaySimulation(state, PLAYER_BOUNDS)
+
+    # Act
+    simulation.update(0.0, PlayerInput())
+
+    # Assert
+    assert state.status is GameStatus.WON
+    assert not any(circle_intersects_rect(state.player.hitbox, wall.rect) for wall in state.walls)
+    assert state.player.hitbox.center.x + state.player.hitbox.radius <= WORLD_WIDTH
+    assert state.player.hitbox.center.y + state.player.hitbox.radius <= WORLD_HEIGHT

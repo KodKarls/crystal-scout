@@ -1,6 +1,6 @@
 import pytest
 
-from crystal_scout.gameplay.config import DRONE_SIZE, MAX_MOVE_DT
+from crystal_scout.gameplay.config import DRONE_HITBOX_RADIUS, DRONE_SIZE, MAX_MOVE_DT
 from crystal_scout.gameplay.drone import Drone, PatrolAxis
 
 
@@ -75,3 +75,30 @@ def test_drone_movement_limits_large_dt() -> None:
 
     # Assert
     assert delayed.position.x == pytest.approx(capped.position.x)
+
+
+def test_drone_hitbox_is_smaller_than_drawn_sprite() -> None:
+    # Arrange
+    drone = Drone((2.0, 3.0), PatrolAxis.HORIZONTAL, 1.0, 4.0, 1.5)
+
+    # Act
+    hitbox = drone.hitbox
+
+    # Assert
+    assert (hitbox.center.x, hitbox.center.y) == pytest.approx(
+        (2.0 + DRONE_SIZE / 2, 3.0 + DRONE_SIZE / 2)
+    )
+    assert hitbox.radius == pytest.approx(DRONE_HITBOX_RADIUS)
+    assert hitbox.radius < DRONE_SIZE / 2
+
+
+def test_drone_hitbox_follows_patrol_without_stale_position() -> None:
+    # Arrange
+    drone = Drone((2.0, 3.0), PatrolAxis.HORIZONTAL, 1.0, 4.0, 1.5)
+
+    # Act
+    drone.update(0.02)
+
+    # Assert
+    assert drone.hitbox.center.x == pytest.approx(drone.rect.center[0])
+    assert drone.hitbox.center.y == pytest.approx(drone.rect.center[1])

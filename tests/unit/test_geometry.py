@@ -1,6 +1,6 @@
 import pytest
 
-from crystal_scout.gameplay.geometry import Rect, Vec2
+from crystal_scout.gameplay.geometry import Circle, Rect, Vec2
 
 
 def test_vec2_normalized_has_unit_length() -> None:
@@ -42,15 +42,13 @@ def test_rect_exposes_and_updates_edges() -> None:
     # Arrange
     rect = Rect(10, 20, 30, 40)
 
-    # Act / Assert
-    assert rect.left == 10
-    assert rect.right == 40
-    assert rect.top == 20
-    assert rect.bottom == 60
-
+    # Act
+    initial_edges = (rect.left, rect.right, rect.top, rect.bottom)
     rect.right = 100
     rect.bottom = 120
 
+    # Assert
+    assert initial_edges == (10, 40, 20, 60)
     assert rect.topleft == (70, 80)
     assert rect.size == (30, 40)
 
@@ -73,6 +71,34 @@ def test_rect_detects_overlap_but_not_touching_edges() -> None:
     overlapping = Rect(29, 20, 10, 10)
     touching = Rect(30, 20, 10, 10)
 
-    # Act / Assert
-    assert rect.intersects(overlapping) is True
-    assert rect.intersects(touching) is False
+    # Act
+    overlaps = rect.intersects(overlapping)
+    touches = rect.intersects(touching)
+
+    # Assert
+    assert overlaps is True
+    assert touches is False
+
+
+def test_circle_stores_center_and_radius() -> None:
+    # Arrange
+    center = Vec2(1.5, 2.5)
+
+    # Act
+    circle = Circle(center, 0.32)
+
+    # Assert
+    assert circle.center == center
+    assert circle.radius == pytest.approx(0.32)
+
+
+def test_circle_rejects_nonpositive_radius() -> None:
+    # Arrange
+    center = Vec2()
+
+    # Act
+    with pytest.raises(ValueError, match="positive") as error:
+        Circle(center, 0.0)
+
+    # Assert
+    assert "positive" in str(error.value)

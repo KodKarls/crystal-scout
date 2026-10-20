@@ -93,3 +93,13 @@ class Rect:
             and self.top < other.bottom
             and self.bottom > other.top
         )
+
+
+@dataclass(frozen=True)
+class Circle:
+    center: Vec2
+    radius: float
+
+    def __post_init__(self) -> None:
+        if self.radius <= 0:
+            raise ValueError("Circle radius must be positive")

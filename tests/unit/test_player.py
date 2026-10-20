@@ -2,11 +2,13 @@ import pytest
 
 from crystal_scout.gameplay.config import (
     MAX_MOVE_DT,
+    PLAYER_HITBOX_RADIUS,
     PLAYER_INVULNERABILITY_TIME,
     PLAYER_MAX_ENERGY,
     PLAYER_SIZE,
     PLAYER_SPEED,
 )
+from crystal_scout.gameplay.geometry import Vec2
 from crystal_scout.gameplay.player import Player, PlayerInput
 
 PLAYER_POSITION = (1.0, 1.0)
@@ -14,9 +16,12 @@ PLAYER_POSITION = (1.0, 1.0)
 
 def test_player_initializes_at_given_position() -> None:
     # Arrange
-    player = Player(PLAYER_POSITION)
+    position = PLAYER_POSITION
 
-    # Act / Assert
+    # Act
+    player = Player(position)
+
+    # Assert
     assert (player.position.x, player.position.y) == pytest.approx(PLAYER_POSITION)
     assert player.rect.topleft == pytest.approx(PLAYER_POSITION)
     assert player.rect.size == pytest.approx((PLAYER_SIZE, PLAYER_SIZE))
@@ -105,9 +110,12 @@ def test_get_movement_caps_large_dt() -> None:
 
 def test_player_starts_with_full_energy_and_no_invulnerability() -> None:
     # Arrange
-    player = Player(PLAYER_POSITION)
+    position = PLAYER_POSITION
 
-    # Act / Assert
+    # Act
+    player = Player(position)
+
+    # Assert
     assert player.energy == PLAYER_MAX_ENERGY
     assert player.invulnerability_time_left == 0.0
     assert player.is_invulnerable is False
@@ -149,3 +157,34 @@ def test_player_update_expires_invulnerability() -> None:
     # Assert
     assert player.invulnerability_time_left == 0.0
     assert player.is_invulnerable is False
+
+
+def test_hitbox_is_centered_inside_smaller_than_sprite() -> None:
+    # Arrange
+    player = Player(PLAYER_POSITION)
+
+    # Act
+    hitbox = player.hitbox
+
+    # Assert
+    assert (hitbox.center.x, hitbox.center.y) == pytest.approx(
+        (1.0 + PLAYER_SIZE / 2, 1.0 + PLAYER_SIZE / 2)
+    )
+    assert hitbox.radius == pytest.approx(PLAYER_HITBOX_RADIUS)
+    assert hitbox.radius < PLAYER_SIZE / 2
+
+
+def test_setting_hitbox_center_synchronizes_position_and_sprite() -> None:
+    # Arrange
+    player = Player(PLAYER_POSITION)
+    center = Vec2(3.125, 4.275)
+
+    # Act
+    player.set_hitbox_center(center)
+
+    # Assert
+    expected = (center.x - PLAYER_SIZE / 2, center.y - PLAYER_SIZE / 2)
+    assert player.position.x == pytest.approx(expected[0])
+    assert player.position.y == pytest.approx(expected[1])
+    assert player.rect.topleft == pytest.approx(expected)
+    assert player.hitbox.center == center

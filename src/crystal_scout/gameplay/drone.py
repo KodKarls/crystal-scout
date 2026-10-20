@@ -1,7 +1,7 @@
 from enum import StrEnum
 
-from crystal_scout.gameplay.config import DRONE_SIZE, MAX_MOVE_DT
-from crystal_scout.gameplay.geometry import Rect, Vec2
+from crystal_scout.gameplay.config import DRONE_HITBOX_RADIUS, DRONE_SIZE, MAX_MOVE_DT
+from crystal_scout.gameplay.geometry import Circle, Rect, Vec2
 
 
 class PatrolAxis(StrEnum):
@@ -25,6 +25,15 @@ class Drone:
         self.upper = upper
         self.speed = speed
         self.direction = 1
+
+    @property
+    def hitbox(self) -> Circle:
+        half_size = DRONE_SIZE / 2
+
+        return Circle(
+            Vec2(self.position.x + half_size, self.position.y + half_size),
+            DRONE_HITBOX_RADIUS,
+        )
 
     def update(self, dt: float) -> None:
         distance = self.speed * self.direction * min(dt, MAX_MOVE_DT)
