@@ -1,10 +1,16 @@
 import pytest
 
-from crystal_scout.gameplay.config import DRONE_SIZE, WORLD_HEIGHT, WORLD_WIDTH
+from crystal_scout.gameplay.config import (
+    DRONE_SIZE,
+    TILE_WORLD_SIZE,
+    WORLD_HEIGHT,
+    WORLD_WIDTH,
+)
 from crystal_scout.gameplay.drone import PatrolAxis
 from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.level import (
     DEFAULT_LEVEL,
+    LEVELS,
     DroneDefinition,
     GateDefinition,
     LevelDefinition,
@@ -158,3 +164,48 @@ def test_default_drone_patrols_do_not_cross_walls() -> None:
 
         # Assert
         assert all(not patrol_rect.intersects(wall.rect) for wall in state.walls)
+
+
+def test_every_campaign_wall_aligns_to_world_grid() -> None:
+    # Arrange / Act
+    for level in LEVELS:
+        for wall in level.walls:
+            for value in (*wall.position, *wall.size):
+                # Assert
+                assert value / TILE_WORLD_SIZE == round(value / TILE_WORLD_SIZE)
+
+
+@pytest.mark.parametrize(
+    ("position", "size"),
+    [
+        ((2.75, 1.0), (0.5, 1.0)),
+        ((2.5, 1.125), (0.5, 1.0)),
+        ((2.5, 1.0), (0.75, 1.0)),
+        ((2.5, 1.0), (0.5, 1.25)),
+        ((float("nan"), 1.0), (0.5, 1.0)),
+    ],
+)
+def test_wall_definition_rejects_off_grid_geometry(
+    position: tuple[float, float], size: tuple[float, float]
+) -> None:
+    # Arrange / Act / Assert
+    with pytest.raises(ValueError, match="world tile grid"):
+        WallDefinition(position, size)
+
+
+@pytest.mark.parametrize("size", [(0.0, 0.5), (0.5, -0.5)])
+def test_wall_definition_requires_positive_dimensions(size: tuple[float, float]) -> None:
+    # Arrange / Act / Assert
+    with pytest.raises(ValueError, match="positive"):
+        WallDefinition((1.0, 1.0), size)
+
+
+def test_all_campaign_drone_patrols_remain_clear_of_aligned_walls() -> None:
+    # Arrange / Act
+    for level in LEVELS:
+        state = create_game_state(level)
+        for drone in level.drones:
+            patrol_rect = make_patrol_rect(drone)
+
+            # Assert
+            assert all(not patrol_rect.intersects(wall.rect) for wall in state.walls)

@@ -1,6 +1,8 @@
 import pygame
 
+from crystal_scout.gameplay.config import TILE_WORLD_SIZE, WORLD_HEIGHT, WORLD_WIDTH
 from crystal_scout.gameplay.drone import PatrolAxis
+from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.model import GameState, GameStatus, LossReason
 from crystal_scout.pygame_app.assets import Assets
 from crystal_scout.pygame_app.config import (
@@ -16,8 +18,6 @@ from crystal_scout.pygame_app.theme import (
     RESULT_TEXT_COLOR,
 )
 from crystal_scout.pygame_app.viewport import WorldViewport
-
-TILE_WORLD_SIZE = 0.5
 
 
 class Renderer:
@@ -63,9 +63,7 @@ class Renderer:
             )
 
         for wall in state.walls:
-            wall_rect = pygame.Rect(self.viewport.project_rect(wall.rect))
-            tile_index = (round(wall.rect.left * 2) + round(wall.rect.top * 2)) % 8
-            self._draw_tiled_rect(wall_rect, "wall", tile_index)
+            self._draw_wall(wall.rect)
 
         for drone in state.drones:
             orientation = "horizontal" if drone.axis is PatrolAxis.HORIZONTAL else "vertical"
@@ -106,36 +104,39 @@ class Renderer:
         if state.status is not GameStatus.PLAYING:
             self._draw_result_panel(state)
 
+    def _tile_rect(self, column: int, row: int) -> pygame.Rect:
+        """Project both tile corners to avoid cumulative pixel rounding."""
+
+        x = column * TILE_WORLD_SIZE
+        y = row * TILE_WORLD_SIZE
+        left, top = self.viewport.project_point((x, y))
+        right, bottom = self.viewport.project_point((x + TILE_WORLD_SIZE, y + TILE_WORLD_SIZE))
+
+        return pygame.Rect(left, top, right - left, bottom - top)
+
     def _draw_floor(self) -> None:
-        content_rect = pygame.Rect(self.viewport.content_rect)
-        tile_size = max(1, round(self.viewport.scale * TILE_WORLD_SIZE))
         original_clip = self.screen.get_clip()
-        self.screen.set_clip(content_rect)
+        self.screen.set_clip(pygame.Rect(self.viewport.content_rect))
+        try:
+            for row in range(round(WORLD_HEIGHT / TILE_WORLD_SIZE)):
+                for column in range(round(WORLD_WIDTH / TILE_WORLD_SIZE)):
+                    name = f"floor_{(column * 3 + row * 5) % 6}"
+                    self.assets.blit(self.screen, name, self._tile_rect(column, row))
+        finally:
+            self.screen.set_clip(original_clip)
 
-        for iy, y in enumerate(range(content_rect.top, content_rect.bottom, tile_size)):
-            for ix, x in enumerate(range(content_rect.left, content_rect.right, tile_size)):
-                name = f"floor_{(ix * 3 + iy * 5) % 6}"
-                self.assets.blit(self.screen, name, pygame.Rect(x, y, tile_size, tile_size))
+    def _draw_wall(self, wall: Rect) -> None:
+        """Tile a grid-aligned wall without clipping any sprite fragments."""
 
-        self.screen.set_clip(original_clip)
+        left = round(wall.left / TILE_WORLD_SIZE)
+        right = round(wall.right / TILE_WORLD_SIZE)
+        top = round(wall.top / TILE_WORLD_SIZE)
+        bottom = round(wall.bottom / TILE_WORLD_SIZE)
 
-    def _draw_tiled_rect(self, rect: pygame.Rect, prefix: str, variant: int) -> None:
-        tile_size = max(1, round(self.viewport.scale * TILE_WORLD_SIZE))
-        original_clip = self.screen.get_clip()
-        self.screen.set_clip(rect.clip(original_clip))
-
-        for y in range(rect.top, rect.bottom, tile_size):
-            for x in range(rect.left, rect.right, tile_size):
-                tile_number = (
-                    variant + (x - rect.left) // tile_size + (y - rect.top) // tile_size
-                ) % 8
-                self.assets.blit(
-                    self.screen,
-                    f"{prefix}_{tile_number}",
-                    pygame.Rect(x, y, tile_size, tile_size),
-                )
-
-        self.screen.set_clip(original_clip)
+        for row in range(top, bottom):
+            for column in range(left, right):
+                name = f"wall_{(column + row) % 8}"
+                self.assets.blit(self.screen, name, self._tile_rect(column, row))
 
     def _draw_result_panel(self, state: GameState) -> None:
         panel = pygame.Rect(self.layout.result_panel_rect)

@@ -30,11 +30,10 @@ class WorldViewport:
 
     @property
     def content_rect(self) -> tuple[int, int, int, int]:
-        origin_x, origin_y = self.content_origin
-        width = round(WORLD_WIDTH * self.scale)
-        height = round(WORLD_HEIGHT * self.scale)
+        left, top = self.project_point((0.0, 0.0))
+        right, bottom = self.project_point((WORLD_WIDTH, WORLD_HEIGHT))
 
-        return round(origin_x), round(origin_y), width, height
+        return left, top, right - left, bottom - top
 
     def project_point(self, point: tuple[float, float]) -> tuple[int, int]:
         origin_x, origin_y = self.content_origin

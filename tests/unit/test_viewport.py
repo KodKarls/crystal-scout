@@ -76,3 +76,15 @@ def test_world_viewport_preserves_square_shape_at_fractional_scale() -> None:
 def test_world_viewport_rejects_non_positive_dimensions() -> None:
     with pytest.raises(ValueError, match="Viewport dimensions must be positive"):
         WorldViewport((0, 80, 0, 640))
+
+
+def test_content_rect_matches_projected_world_edges_at_fractional_scale() -> None:
+    # Arrange
+    viewport = WorldViewport((0, 55, 803, 555))
+
+    # Act
+    left, top = viewport.project_point((0.0, 0.0))
+    right, bottom = viewport.project_point((12.0, 6.0))
+
+    # Assert
+    assert viewport.content_rect == (left, top, right - left, bottom - top)

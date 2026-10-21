@@ -1,5 +1,7 @@
 from dataclasses import dataclass
+from math import isclose, isfinite
 
+from crystal_scout.gameplay.config import TILE_WORLD_SIZE
 from crystal_scout.gameplay.crystal import Crystal
 from crystal_scout.gameplay.drone import Drone, PatrolAxis
 from crystal_scout.gameplay.geometry import Rect
@@ -12,6 +14,19 @@ from crystal_scout.gameplay.wall import Wall
 class WallDefinition:
     position: tuple[float, float]
     size: tuple[float, float]
+
+    def __post_init__(self) -> None:
+        if any(dimension <= 0 for dimension in self.size):
+            raise ValueError("Wall dimensions must be positive")
+
+        for value in (*self.position, *self.size):
+            if not isfinite(value) or not isclose(
+                value / TILE_WORLD_SIZE,
+                round(value / TILE_WORLD_SIZE),
+                rel_tol=0.0,
+                abs_tol=1e-9,
+            ):
+                raise ValueError("Wall geometry must align to the world tile grid")
 
 
 @dataclass(frozen=True)
@@ -51,9 +66,9 @@ DEFAULT_LEVEL = LevelDefinition(
         (11.0, 5.375),
     ),
     walls=(
-        WallDefinition(position=(2.75, 1.125), size=(0.5, 3.625)),
-        WallDefinition(position=(5.375, 0.0), size=(0.5, 2.625)),
-        WallDefinition(position=(8.0, 3.125), size=(2.25, 0.5)),
+        WallDefinition(position=(2.5, 1.0), size=(0.5, 3.5)),
+        WallDefinition(position=(5.5, 0.0), size=(0.5, 2.5)),
+        WallDefinition(position=(8.0, 3.0), size=(2.0, 0.5)),
     ),
     gate=GateDefinition(position=(11.1, 4.1), size=(0.7, 0.7)),
     drones=(
@@ -88,8 +103,8 @@ SECOND_LEVEL = LevelDefinition(
         (6.7, 2.5),
     ),
     walls=(
-        WallDefinition((2.5, 1.2), (0.5, 3.2)),
-        WallDefinition((5.0, 0.0), (0.5, 2.3)),
+        WallDefinition((2.5, 1.0), (0.5, 3.5)),
+        WallDefinition((5.0, 0.0), (0.5, 2.5)),
         WallDefinition((7.5, 3.5), (0.5, 2.5)),
     ),
     gate=GateDefinition((11.1, 4.1), (0.7, 0.7)),
@@ -126,9 +141,9 @@ THIRD_LEVEL = LevelDefinition(
         (7.0, 2.4),
     ),
     walls=(
-        WallDefinition((2.6, 1.4), (0.5, 3.0)),
-        WallDefinition((5.1, 0.0), (0.5, 2.2)),
-        WallDefinition((8.0, 3.3), (2.0, 0.5)),
+        WallDefinition((2.5, 1.5), (0.5, 3.0)),
+        WallDefinition((5.0, 0.0), (0.5, 2.0)),
+        WallDefinition((8.0, 3.5), (2.0, 0.5)),
     ),
     gate=GateDefinition((11.1, 4.1), (0.7, 0.7)),
     drones=(

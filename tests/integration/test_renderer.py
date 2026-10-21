@@ -1,6 +1,7 @@
 import pygame
 import pytest
 
+from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.level import DEFAULT_LEVEL, create_game_state
 from crystal_scout.gameplay.model import GameStatus
 from crystal_scout.pygame_app.display import DEFAULT_WINDOW_SIZE
@@ -143,3 +144,101 @@ def test_drone_animation_changes_presentation_not_world_state(renderer: Renderer
     # Assert
     assert first != pixels(renderer.screen, rect)
     assert drone.rect.topleft == position_before
+
+
+@pytest.mark.parametrize("screen_size", [(1280, 720), (1920, 1080), (803, 611)])
+def test_floor_tiles_share_pixel_edges_at_any_resolution(
+    monkeypatch: pytest.MonkeyPatch, screen_size: tuple[int, int]
+) -> None:
+    # Arrange
+    pygame.init()
+    renderer = Renderer(pygame.Surface(screen_size))
+    placed: list[pygame.Rect] = []
+
+    def capture_blit(screen: pygame.Surface, name: str, rect: pygame.Rect) -> None:
+        assert name.startswith("floor_")
+        placed.append(rect.copy())
+
+    monkeypatch.setattr(renderer.assets, "blit", capture_blit)
+
+    # Act
+    original_clip = renderer.screen.get_clip()
+    renderer._draw_floor()
+
+    # Assert
+    assert renderer.screen.get_clip() == original_clip
+    assert len(placed) == 24 * 12
+    for row in range(12):
+        for col in range(24):
+            tile = placed[row * 24 + col]
+            assert tile.width > 0 and tile.height > 0
+            if col > 0:
+                assert placed[row * 24 + col - 1].right == tile.left
+            if row > 0:
+                assert placed[(row - 1) * 24 + col].bottom == tile.top
+
+    first = placed[0]
+    last = placed[-1]
+    bounds = pygame.Rect(renderer.viewport.content_rect)
+    assert first.topleft == bounds.topleft
+    assert last.bottomright == bounds.bottomright
+
+
+def test_wall_uses_only_whole_world_tiles_without_pixel_gaps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    pygame.init()
+    renderer = Renderer(pygame.Surface((803, 611)))
+    wall = Rect(2.5, 1.0, 1.5, 2.0)  # Three columns and four rows.
+    placed: list[tuple[str, pygame.Rect]] = []
+
+    def capture_blit(screen: pygame.Surface, name: str, rect: pygame.Rect) -> None:
+        placed.append((name, rect.copy()))
+
+    monkeypatch.setattr(renderer.assets, "blit", capture_blit)
+
+    # Act
+    renderer._draw_wall(wall)
+
+    # Assert
+    assert len(placed) == 3 * 4
+    assert all(name.startswith("wall_") for name, _ in placed)
+    for row in range(4):
+        for col in range(3):
+            tile = placed[row * 3 + col][1]
+            assert tile.width > 0 and tile.height > 0
+            if col > 0:
+                assert placed[row * 3 + col - 1][1].right == tile.left
+            if row > 0:
+                assert placed[(row - 1) * 3 + col][1].bottom == tile.top
+
+    left, top = renderer.viewport.project_point(wall.topleft)
+    right, bottom = renderer.viewport.project_point((wall.right, wall.bottom))
+    assert placed[0][1].topleft == (left, top)
+    assert placed[-1][1].bottomright == (right, bottom)
+
+
+def test_adjacent_walls_project_to_identical_shared_pixel_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    pygame.init()
+    renderer = Renderer(pygame.Surface((803, 611)))
+    rects: list[pygame.Rect] = []
+
+    def capture_blit(screen: pygame.Surface, name: str, rect: pygame.Rect) -> None:
+        rects.append(rect.copy())
+
+    monkeypatch.setattr(renderer.assets, "blit", capture_blit)
+
+    # Act
+    renderer._draw_wall(Rect(2.5, 1.0, 1.0, 0.5))
+    first_wall_tiles = rects.copy()
+    rects.clear()
+    renderer._draw_wall(Rect(3.5, 1.0, 0.5, 0.5))
+
+    # Assert
+    assert first_wall_tiles[-1].right == rects[0].left
+    assert first_wall_tiles[-1].top == rects[0].top
+    assert first_wall_tiles[-1].bottom == rects[0].bottom
