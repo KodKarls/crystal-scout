@@ -376,31 +376,21 @@ def test_player_center_inside_gate_but_far_from_middle_does_not_win() -> None:
     assert simulation.state.status is GameStatus.PLAYING
 
 
-def test_entering_small_central_gate_zone_wins() -> None:
-    # Arrange
-    gate = Rect(1.15, 1.05, 0.7, 0.7)
-    simulation = make_simulation(gate=gate)
-
-    # Act
-    simulation.update(0.0, PlayerInput())
-
-    # Assert
-    assert simulation.state.status is GameStatus.WON
-
-
 @pytest.mark.parametrize(
-    ("offset", "expected_status"),
+    ("offset_x", "offset_y", "expected_status"),
     [
-        (GATE_ACTIVATION_RADIUS - 0.01, GameStatus.WON),
-        (GATE_ACTIVATION_RADIUS + 0.01, GameStatus.PLAYING),
+        pytest.param(0.10, 0.0, GameStatus.WON, id="inside-center-zone"),
+        pytest.param(GATE_ACTIVATION_RADIUS - 0.01, 0.0, GameStatus.WON, id="inside-radius"),
+        pytest.param(GATE_ACTIVATION_RADIUS + 0.01, 0.0, GameStatus.PLAYING, id="outside-radius"),
+        pytest.param(0.11, 0.11, GameStatus.PLAYING, id="outside-circle-inside-square"),
     ],
 )
-def test_gate_activation_uses_a_small_radius_around_center(
-    offset: float, expected_status: GameStatus
+def test_gate_activation_uses_circular_center_radius(
+    offset_x: float, offset_y: float, expected_status: GameStatus
 ) -> None:
     # Arrange
     player_center = (PLAYER_POSITION[0] + 0.4, PLAYER_POSITION[1] + 0.4)
-    gate = Rect(player_center[0] + offset - 0.35, player_center[1] - 0.35, 0.7, 0.7)
+    gate = Rect(player_center[0] + offset_x - 0.35, player_center[1] + offset_y - 0.35, 0.7, 0.7)
     simulation = make_simulation(gate=gate)
 
     # Act
@@ -423,18 +413,6 @@ def test_player_must_move_into_middle_of_open_gate() -> None:
     # Assert
     assert initial_status is GameStatus.PLAYING
     assert simulation.state.status is GameStatus.WON
-
-
-def test_gate_central_zone_is_round_not_square() -> None:
-    # Arrange
-    gate = Rect(1.16, 1.16, 0.7, 0.7)
-    simulation = make_simulation(gate=gate)
-
-    # Act
-    simulation.update(0.0, PlayerInput())
-
-    # Assert
-    assert simulation.state.status is GameStatus.PLAYING
 
 
 @pytest.mark.parametrize("level", LEVELS)

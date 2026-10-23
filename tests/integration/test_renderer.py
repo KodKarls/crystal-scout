@@ -147,7 +147,7 @@ def test_drone_animation_changes_presentation_not_world_state(renderer: Renderer
 
 
 @pytest.mark.parametrize("screen_size", [(1280, 720), (1920, 1080), (803, 611)])
-def test_floor_tiles_share_pixel_edges_at_any_resolution(
+def test_floor_tiles_share_edges_at_tested_resolutions(
     monkeypatch: pytest.MonkeyPatch, screen_size: tuple[int, int]
 ) -> None:
     # Arrange

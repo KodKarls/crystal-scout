@@ -2,7 +2,7 @@
 name = "crystal-scout"
 version = "0.1.0"
 description = "Crystal Scout - educational Pygame project."
-readme = "ReadMe.md"
+readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "pygame==2.6.1",

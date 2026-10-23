@@ -2,7 +2,7 @@ import pygame
 
 from crystal_scout.gameplay.campaign import Campaign
 from crystal_scout.gameplay.level import LEVELS, LevelDefinition
-from crystal_scout.gameplay.model import GameStatus
+from crystal_scout.gameplay.model import GameState, GameStatus
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.display import DEFAULT_DISPLAY_SETTINGS, DisplaySettings
@@ -28,15 +28,15 @@ class Game:
         self.clock = pygame.time.Clock()
         self.is_running = True
 
-        self.start_new_game()
+        self.campaign = Campaign(self.levels)
 
-    def _sync_level(self) -> None:
-        self.state = self.campaign.state
-        self.simulation = self.campaign.simulation
+    @property
+    def state(self) -> GameState:
+        """Expose the current campaign state without duplicating its ownership."""
+        return self.campaign.state
 
     def start_new_game(self) -> None:
-        self.campaign = Campaign(self.levels)
-        self._sync_level()
+        self.campaign.restart()
 
     def handle_events(self) -> None:
         for event in pygame.event.get():
@@ -50,8 +50,8 @@ class Game:
                     GameStatus.LOST,
                 }:
                     self.start_new_game()
-                elif event.key == pygame.K_RETURN and self.campaign.advance():
-                    self._sync_level()
+                elif event.key == pygame.K_RETURN:
+                    self.campaign.advance()
 
     def update(self, dt: float, player_input: PlayerInput) -> None:
         self.campaign.update(dt, player_input)

@@ -29,7 +29,7 @@ def test_crystal_detects_circle_overlapping_rectangle() -> None:
     assert collides is True
 
 
-def test_crystal_does_not_collect_when_hitbox_is_distant() -> None:
+def test_collides_with_returns_false_for_distant_hitbox() -> None:
     # Arrange
     crystal = Crystal((2.0, 2.0))
     hitbox = Circle(Vec2(4.0, 4.0), 0.1)
@@ -41,7 +41,7 @@ def test_crystal_does_not_collect_when_hitbox_is_distant() -> None:
     assert collides is False
 
 
-def test_crystal_does_not_collect_on_sprite_only_corner_overlap() -> None:
+def test_collides_with_ignores_sprite_corner_overlap() -> None:
     # Arrange
     crystal = Crystal((2.0, 2.0))
     hitbox = Circle(Vec2(1.78, 1.78), 0.1)

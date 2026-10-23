@@ -107,7 +107,7 @@ SAFE_ROUTES = (
 )
 
 
-def test_campaign_timers_and_threats_follow_level_difficulty() -> None:
+def test_campaign_has_expected_time_limits_and_drone_progression() -> None:
     # Arrange / Act / Assert
     assert tuple(level.time_limit for level in LEVELS) == (26.0, 30.0, 24.0)
     assert tuple(len(level.drones) for level in LEVELS) == (1, 2, 3)

@@ -27,7 +27,7 @@ def test_game_initializes_pygame_display(game: Game) -> None:
 
 def test_game_applies_display_settings() -> None:
     # Arrange
-    settings = DisplaySettings(window_size=(1280, 720))
+    settings = DisplaySettings(window_size=(1600, 900))
 
     # Act
     game = Game(display_settings=settings)
@@ -61,8 +61,9 @@ def test_game_applies_fullscreen_display_flag(monkeypatch: pytest.MonkeyPatch) -
 def test_game_initializes_runtime_components(game: Game) -> None:
     # Arrange / Act / Assert
     assert isinstance(game.state, GameState)
-    assert isinstance(game.simulation, GameplaySimulation)
-    assert game.simulation.state is game.state
+    assert isinstance(game.campaign.simulation, GameplaySimulation)
+    assert game.campaign.simulation.state is game.state
+    assert game.state is game.campaign.state
     assert isinstance(game.renderer, Renderer)
     assert game.renderer.screen is game.screen
     assert game.is_running is True
@@ -116,8 +117,10 @@ def test_r_does_not_restart_while_playing(game: Game) -> None:
 @pytest.mark.parametrize("status", [GameStatus.WON, GameStatus.LOST])
 def test_r_restarts_finished_game(game: Game, status: GameStatus) -> None:
     # Arrange
+    original_campaign = game.campaign
     original_state = game.state
-    original_simulation = game.simulation
+    original_simulation = game.campaign.simulation
+    game.state.score = 40
     game.state.status = status
     pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r))
 
@@ -125,9 +128,12 @@ def test_r_restarts_finished_game(game: Game, status: GameStatus) -> None:
     game.handle_events()
 
     # Assert
+    assert game.campaign is original_campaign
     assert game.state is not original_state
-    assert game.simulation is not original_simulation
-    assert game.simulation.state is game.state
+    assert game.campaign.simulation is not original_simulation
+    assert game.campaign.simulation.state is game.state
+    assert game.campaign.level_index == 0
+    assert game.state.score == 0
     assert game.state.status is GameStatus.PLAYING
 
 
@@ -170,7 +176,22 @@ def test_enter_advances_completed_level(game: Game) -> None:
     # Assert
     assert game.campaign.level_index == 1
     assert game.state is not previous_state
-    assert game.simulation.state is game.state
+    assert game.state is game.campaign.state
+    assert game.campaign.simulation.state is game.state
+
+
+def test_game_state_reflects_campaign_changes_without_sync(game: Game) -> None:
+    # Arrange
+    previous_state = game.state
+    game.campaign.state.status = GameStatus.LEVEL_COMPLETE
+
+    # Act
+    assert game.campaign.advance() is True
+
+    # Assert
+    assert game.state is game.campaign.state
+    assert game.state is not previous_state
+    assert game.campaign.simulation.state is game.state
 
 
 def test_enter_does_not_advance_playing_level(game: Game) -> None:

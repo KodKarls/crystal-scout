@@ -52,7 +52,7 @@ def test_total_crystals_keeps_initial_count_after_collection() -> None:
     assert state.total_crystals == 1
 
 
-def test_gate_opens_after_last_crystal_is_collected() -> None:
+def test_gate_open_is_true_when_crystals_are_empty() -> None:
     # Arrange
     state = make_state(crystals=[Crystal((1.0, 1.0))])
     assert state.gate_open is False

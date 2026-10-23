@@ -123,12 +123,16 @@ Architektura może ewoluować wraz z rozwojem projektu. Nowe abstrakcje powinny 
 
 Projekt wykorzystuje `pytest`.
 
-Testy obejmują zarówno niezależną logikę programu, jak i miejsca, w których potrzebna jest rzeczywista integracja z Pygame.
+Testy są podzielone według tego, jaki rodzaj zachowania weryfikują:
 
-Podstawowa zasada jest prosta:
+- `tests/unit/` - pojedyncze reguły rozgrywki i funkcje pomocnicze, bez Pygame,
+- `tests/integration/` - współpraca aplikacji, renderera, zasobów i wejścia z Pygame,
+- `tests/acceptance/` - scenariusze gotowych poziomów, ich geometria, balans i możliwe trasy.
 
-- zachowania możliwe do przetestowania bez Pygame powinny być testowane bez Pygame,
-- testy zależne od Pygame powinny być używane tam, gdzie rzeczywiście sprawdzamy integrację z biblioteką.
+Test scenariuszowy może działać bez okna Pygame, ale nadal należy do `acceptance`,
+jeżeli weryfikuje wymaganie dotyczące całej mapy zamiast jednej reguły.
+Nie tworzymy osobnego katalogu `smoke`; przyszły pełny przebieg kampanii również będzie
+scenariuszem akceptacyjnym.
 
 Testy uruchamiane są poleceniem:
 
