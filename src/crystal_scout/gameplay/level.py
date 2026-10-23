@@ -75,14 +75,14 @@ DEFAULT_LEVEL = LevelDefinition(
     gate=GateDefinition(position=(10.75, 0.4), size=(0.7, 0.7)),
     drones=(
         DroneDefinition(
-            position=(9.6, 3.35),
+            position=(9.9, 3.85),
             axis=PatrolAxis.HORIZONTAL,
-            lower=9.6,
+            lower=9.9,
             upper=11.0,
-            speed=1.0,
+            speed=1.4,
         ),
     ),
-    time_limit=30.0,
+    time_limit=26.0,
 )
 
 
@@ -110,21 +110,21 @@ SECOND_LEVEL = LevelDefinition(
     gate=GateDefinition(position=(10.75, 5.05), size=(0.7, 0.7)),
     drones=(
         DroneDefinition(
-            position=(5.75, 4.8),
+            position=(5.75, 3.6),
             axis=PatrolAxis.HORIZONTAL,
             lower=5.75,
             upper=7.0,
-            speed=1.3,
+            speed=1.5,
         ),
         DroneDefinition(
-            position=(8.7, 2.0),
+            position=(8.7, 2.1),
             axis=PatrolAxis.VERTICAL,
-            lower=2.0,
-            upper=4.75,
-            speed=1.2,
+            lower=2.1,
+            upper=4.6,
+            speed=1.55,
         ),
     ),
-    time_limit=45.0,
+    time_limit=30.0,
 )
 
 
@@ -154,24 +154,24 @@ THIRD_LEVEL = LevelDefinition(
             axis=PatrolAxis.HORIZONTAL,
             lower=1.2,
             upper=10.4,
-            speed=1.5,
+            speed=1.8,
         ),
         DroneDefinition(
             position=(6.7, 0.6),
             axis=PatrolAxis.VERTICAL,
             lower=0.6,
             upper=5.0,
-            speed=1.25,
+            speed=1.65,
         ),
         DroneDefinition(
-            position=(1.0, 4.85),
+            position=(2.75, 4.65),
             axis=PatrolAxis.HORIZONTAL,
-            lower=1.0,
+            lower=2.75,
             upper=4.35,
-            speed=1.35,
+            speed=1.6,
         ),
     ),
-    time_limit=60.0,
+    time_limit=24.0,
 )
 
 
