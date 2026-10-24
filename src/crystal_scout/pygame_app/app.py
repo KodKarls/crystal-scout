@@ -4,6 +4,7 @@ from crystal_scout.gameplay.campaign import Campaign
 from crystal_scout.gameplay.level import LEVELS, LevelDefinition
 from crystal_scout.gameplay.model import GameState, GameStatus
 from crystal_scout.gameplay.player import PlayerInput
+from crystal_scout.pygame_app.audio import MUSIC_TRACKS, AudioManager
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.display import DEFAULT_DISPLAY_SETTINGS, DisplaySettings
 from crystal_scout.pygame_app.input import read_player_input
@@ -29,6 +30,8 @@ class Game:
         self.is_running = True
 
         self.campaign = Campaign(self.levels)
+        self.audio = AudioManager()
+        self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
 
     @property
     def state(self) -> GameState:
@@ -37,6 +40,7 @@ class Game:
 
     def start_new_game(self) -> None:
         self.campaign.restart()
+        self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
 
     def handle_events(self) -> None:
         for event in pygame.event.get():
@@ -50,11 +54,34 @@ class Game:
                     GameStatus.LOST,
                 }:
                     self.start_new_game()
-                elif event.key == pygame.K_RETURN:
-                    self.campaign.advance()
+                elif event.key == pygame.K_RETURN and self.campaign.advance():
+                    self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
 
     def update(self, dt: float, player_input: PlayerInput) -> None:
+        state = self.state
+        score_before = state.score
+        energy_before = state.player.energy
+        gate_was_open = state.gate_open
+        status_before = state.status
+
         self.campaign.update(dt, player_input)
+
+        if state.score > score_before:
+            self.audio.play_sound("crystal")
+        if state.player.energy < energy_before:
+            self.audio.play_sound("damage")
+        if not gate_was_open and state.gate_open:
+            self.audio.play_sound("gate_open")
+
+        if status_before is GameStatus.PLAYING:
+            end_sound = {
+                GameStatus.LEVEL_COMPLETE: "level_complete",
+                GameStatus.WON: "victory",
+                GameStatus.LOST: "game_over",
+            }.get(state.status)
+            if end_sound is not None:
+                self.audio.stop_music()
+                self.audio.play_sound(end_sound)
 
     def draw(self) -> None:
         self.renderer.render(
@@ -63,6 +90,14 @@ class Game:
             level_number=self.campaign.level_number,
             level_count=self.campaign.level_count,
         )
+
+    def shutdown(self) -> None:
+        """Release audio first, and always attempt to release Pygame."""
+
+        try:
+            self.audio.shutdown()
+        finally:
+            pygame.quit()
 
     def run(self) -> None:
         try:
@@ -80,4 +115,4 @@ class Game:
                 self.draw()
                 pygame.display.flip()
         finally:
-            pygame.quit()
+            self.shutdown()

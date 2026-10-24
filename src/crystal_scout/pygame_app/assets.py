@@ -15,7 +15,9 @@ class Assets:
         """Return a cached RGBA sprite in its native resolution."""
 
         if name not in self._originals:
-            resource = files("crystal_scout.pygame_app").joinpath("resources", f"{name}.png")
+            resource = files("crystal_scout.pygame_app").joinpath(
+                "resources", "images", f"{name}.png"
+            )
             with resource.open("rb") as file:
                 surface = pygame.image.load(BytesIO(file.read()), f"{name}.png")
 
