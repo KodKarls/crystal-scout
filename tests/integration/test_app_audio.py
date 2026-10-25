@@ -7,6 +7,7 @@ import crystal_scout.pygame_app.app as app_module
 from crystal_scout.gameplay.model import GameStatus
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.app import Game
+from crystal_scout.pygame_app.screens import ScreenId
 
 
 @dataclass
@@ -26,14 +27,27 @@ class FakeAudio:
         self.calls.append("shutdown")
 
 
+def press_key(game: Game, key: int) -> None:
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
+    game.handle_events()
+
+
+def enter_game(game: Game) -> None:
+    press_key(game, pygame.K_SPACE)
+    press_key(game, pygame.K_RETURN)
+
+    assert game.screen_manager.current is ScreenId.GAMEPLAY
+
+
 @pytest.fixture
 def game_audio(monkeypatch: pytest.MonkeyPatch) -> tuple[Game, FakeAudio]:
     fake = FakeAudio()
     monkeypatch.setattr(app_module, "AudioManager", lambda: fake)
-    game = Game()
 
+    game = Game()
     pygame.event.clear()
-    fake.calls.clear()  # Ignore initial music start; focus on the tested action.
+    enter_game(game)
+    fake.calls.clear()
 
     return game, fake
 
@@ -47,8 +61,9 @@ def test_crystal_sound_fires_only_when_score_increases(
     def collect(_dt: float, _input: PlayerInput) -> None:
         game.state.score += 20
 
-    # Act
     monkeypatch.setattr(game.campaign, "update", collect)
+
+    # Act
     game.update(0.02, PlayerInput())
     monkeypatch.setattr(game.campaign, "update", lambda _dt, _input: None)
     game.update(0.02, PlayerInput())
@@ -66,8 +81,9 @@ def test_damage_sound_requires_actual_energy_loss(
     def take_hit(_dt: float, _input: PlayerInput) -> None:
         game.state.player.energy -= 1
 
-    # Act
     monkeypatch.setattr(game.campaign, "update", take_hit)
+
+    # Act
     game.update(0.02, PlayerInput())
     monkeypatch.setattr(game.campaign, "update", lambda _dt, _input: None)
     game.update(0.02, PlayerInput())
@@ -85,8 +101,9 @@ def test_opening_gate_fires_once(
     def open_gate(_dt: float, _input: PlayerInput) -> None:
         game.state.crystals.clear()
 
-    # Act
     monkeypatch.setattr(game.campaign, "update", open_gate)
+
+    # Act
     game.update(0.02, PlayerInput())
     game.update(0.02, PlayerInput())
 
@@ -114,8 +131,9 @@ def test_terminal_status_plays_once_and_stops_music(
     def finish(_dt: float, _input: PlayerInput) -> None:
         game.state.status = status
 
-    # Act
     monkeypatch.setattr(game.campaign, "update", finish)
+
+    # Act
     game.update(0.02, PlayerInput())
     game.update(0.02, PlayerInput())
 
@@ -124,18 +142,18 @@ def test_terminal_status_plays_once_and_stops_music(
 
 
 def test_restart_and_level_advance_resume_music(game_audio: tuple[Game, FakeAudio]) -> None:
+    # Arrange
     game, audio = game_audio
     game.state.status = GameStatus.LEVEL_COMPLETE
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
-    game.handle_events()
 
-    assert audio.calls == ["start_music:level_02"]
-    assert game.campaign.level_index == 1
-
+    # Act
+    press_key(game, pygame.K_RETURN)
+    calls_after_advance = audio.calls.copy()
     game.state.status = GameStatus.LOST
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r))
-    game.handle_events()
+    press_key(game, pygame.K_r)
 
+    # Assert
+    assert calls_after_advance == ["start_music:level_02"]
     assert audio.calls == ["start_music:level_02", "start_music:level_01"]
     assert game.campaign.level_index == 0
 
@@ -149,9 +167,9 @@ def test_game_shuts_down_audio_even_when_update_fails(
     def fail(_dt: float, _input: PlayerInput) -> None:
         raise RuntimeError("broken frame")
 
-    # Act
     monkeypatch.setattr(game, "update", fail)
 
+    # Act
     with pytest.raises(RuntimeError, match="broken frame"):
         game.run()
 
@@ -160,25 +178,70 @@ def test_game_shuts_down_audio_even_when_update_fails(
     assert pygame.get_init() is False
 
 
-def test_initial_chamber_uses_first_track(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_level_music_before_start(monkeypatch: pytest.MonkeyPatch) -> None:
     # Arrange
     fake = FakeAudio()
     monkeypatch.setattr(app_module, "AudioManager", lambda: fake)
 
     # Act
-    Game()
+    game = Game()
+    calls_on_splash = fake.calls.copy()
+    pygame.event.clear()
+    press_key(game, pygame.K_SPACE)
+    calls_in_menu = fake.calls.copy()
+    press_key(game, pygame.K_RETURN)
 
     # Assert
+    assert calls_on_splash == []
+    assert calls_in_menu == []
+    assert game.screen_manager.current is ScreenId.GAMEPLAY
     assert fake.calls == ["start_music:level_01"]
 
 
-def test_third_chamber_uses_third_track(game_audio: tuple[Game, FakeAudio]) -> None:
-    # Arrange / Act
+def test_leaving_gameplay_stops_music(game_audio: tuple[Game, FakeAudio]) -> None:
+    # Arrange
     game, audio = game_audio
+
+    # Act
+    press_key(game, pygame.K_ESCAPE)
+    calls_in_menu = audio.calls.copy()
+    press_key(game, pygame.K_RETURN)
+
+    # Assert
+    assert calls_in_menu == ["stop_music"]
+    assert game.screen_manager.current is ScreenId.GAMEPLAY
+    assert audio.calls == ["stop_music", "start_music:level_01"]
+
+
+def test_menu_updates_do_not_play_gameplay_sounds(
+    game_audio: tuple[Game, FakeAudio], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    game, audio = game_audio
+    press_key(game, pygame.K_ESCAPE)
+    audio.calls.clear()
+
+    def change_score(_dt: float, _input: PlayerInput) -> None:
+        game.state.score += 10
+
+    monkeypatch.setattr(game.campaign, "update", change_score)
+
+    # Act
+    game.update(1.0, PlayerInput())
+
+    # Assert
+    assert game.state.score == 0
+    assert audio.calls == []
+
+
+def test_third_chamber_uses_third_track(game_audio: tuple[Game, FakeAudio]) -> None:
+    # Arrange
+    game, audio = game_audio
+
+    # Act
     for _ in range(2):
         game.state.status = GameStatus.LEVEL_COMPLETE
-        pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
-        game.handle_events()
+        press_key(game, pygame.K_RETURN)
 
     # Assert
     assert game.campaign.level_index == 2
@@ -198,9 +261,10 @@ def test_shutdown_quits_pygame_even_when_audio_cleanup_fails(
 
     monkeypatch.setattr(audio, "shutdown", fail_shutdown)
 
-    # Act / Assert: do not silence the error, but always try pygame.quit().
+    # Act
     with pytest.raises(RuntimeError, match="audio cleanup failed"):
         game.shutdown()
 
+    # Assert
     assert audio.calls == ["shutdown"]
     assert pygame.get_init() is False

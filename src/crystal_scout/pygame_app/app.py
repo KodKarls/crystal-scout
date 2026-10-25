@@ -8,7 +8,10 @@ from crystal_scout.pygame_app.audio import MUSIC_TRACKS, AudioManager
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.display import DEFAULT_DISPLAY_SETTINGS, DisplaySettings
 from crystal_scout.pygame_app.input import read_player_input
+from crystal_scout.pygame_app.menu import MainMenuScreen
 from crystal_scout.pygame_app.renderer import Renderer
+from crystal_scout.pygame_app.screens import ScreenId, ScreenManager
+from crystal_scout.pygame_app.splash import SplashScreen
 
 
 class Game:
@@ -26,38 +29,71 @@ class Game:
         pygame.display.set_caption(GAME_TITLE)
 
         self.renderer = Renderer(self.screen)
+
+        self.splash_screen = SplashScreen(self.screen)
+        self.main_menu_screen = MainMenuScreen(self.screen)
+        self.screen_manager = ScreenManager()
+
         self.clock = pygame.time.Clock()
         self.is_running = True
 
         self.campaign = Campaign(self.levels)
         self.audio = AudioManager()
-        self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
 
     @property
     def state(self) -> GameState:
         """Expose the current campaign state without duplicating its ownership."""
+
         return self.campaign.state
 
     def start_new_game(self) -> None:
         self.campaign.restart()
         self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
 
+    def _handle_keydown(self, key: int) -> None:
+        screen = self.screen_manager.current
+
+        if screen is ScreenId.MENU:
+            if key == pygame.K_RETURN:
+                self.start_new_game()
+                self.screen_manager.navigate(ScreenId.GAMEPLAY)
+            elif key == pygame.K_ESCAPE:
+                self.is_running = False
+        elif screen is ScreenId.GAMEPLAY:
+            if key == pygame.K_ESCAPE:
+                self.audio.stop_music()
+                self.screen_manager.navigate(ScreenId.MENU)
+            elif key == pygame.K_r and self.state.status in {
+                GameStatus.WON,
+                GameStatus.LOST,
+            }:
+                self.start_new_game()
+            elif key == pygame.K_RETURN and self.campaign.advance():
+                self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
+
     def handle_events(self) -> None:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.is_running = False
+            elif self.screen_manager.current is ScreenId.SPLASH and event.type in {
+                pygame.KEYDOWN,
+                pygame.MOUSEBUTTONDOWN,
+            }:
+                self.screen_manager.navigate(ScreenId.MENU)
             elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    self.is_running = False
-                elif event.key == pygame.K_r and self.state.status in {
-                    GameStatus.WON,
-                    GameStatus.LOST,
-                }:
-                    self.start_new_game()
-                elif event.key == pygame.K_RETURN and self.campaign.advance():
-                    self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
+                self._handle_keydown(event.key)
 
     def update(self, dt: float, player_input: PlayerInput) -> None:
+        screen = self.screen_manager.current
+
+        if screen is ScreenId.SPLASH:
+            if self.splash_screen.update(dt):
+                self.screen_manager.navigate(ScreenId.MENU)
+            return
+
+        if screen is not ScreenId.GAMEPLAY or self.state.status is not GameStatus.PLAYING:
+            return
+
         state = self.state
         score_before = state.score
         energy_before = state.player.energy
@@ -84,12 +120,21 @@ class Game:
                 self.audio.play_sound(end_sound)
 
     def draw(self) -> None:
-        self.renderer.render(
-            self.state,
-            level_name=self.campaign.current_level.name,
-            level_number=self.campaign.level_number,
-            level_count=self.campaign.level_count,
-        )
+        screen = self.screen_manager.current
+
+        if screen is ScreenId.SPLASH:
+            self.splash_screen.draw()
+        elif screen is ScreenId.MENU:
+            self.main_menu_screen.draw()
+        elif screen is ScreenId.GAMEPLAY:
+            self.renderer.render(
+                self.state,
+                level_name=self.campaign.current_level.name,
+                level_number=self.campaign.level_number,
+                level_count=self.campaign.level_count,
+            )
+        else:
+            raise RuntimeError(f"Screen {screen} is not implemented yet")
 
     def shutdown(self) -> None:
         """Release audio first, and always attempt to release Pygame."""
@@ -109,7 +154,11 @@ class Game:
                 if not self.is_running:
                     break
 
-                player_input = read_player_input()
+                player_input = (
+                    read_player_input()
+                    if self.screen_manager.current is ScreenId.GAMEPLAY
+                    else PlayerInput()
+                )
                 self.update(dt, player_input)
 
                 self.draw()
