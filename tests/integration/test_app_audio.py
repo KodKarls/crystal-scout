@@ -178,7 +178,7 @@ def test_game_shuts_down_audio_even_when_update_fails(
     assert pygame.get_init() is False
 
 
-def test_no_level_music_before_start(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_menu_music_starts_on_entry_before_level_music(monkeypatch: pytest.MonkeyPatch) -> None:
     # Arrange
     fake = FakeAudio()
     monkeypatch.setattr(app_module, "AudioManager", lambda: fake)
@@ -193,12 +193,12 @@ def test_no_level_music_before_start(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # Assert
     assert calls_on_splash == []
-    assert calls_in_menu == []
+    assert calls_in_menu == ["start_music:menu"]
     assert game.screen_manager.current is ScreenId.GAMEPLAY
-    assert fake.calls == ["start_music:level_01"]
+    assert fake.calls == ["start_music:menu", "ui_click", "start_music:level_01"]
 
 
-def test_leaving_gameplay_stops_music(game_audio: tuple[Game, FakeAudio]) -> None:
+def test_leaving_gameplay_switches_to_menu_music(game_audio: tuple[Game, FakeAudio]) -> None:
     # Arrange
     game, audio = game_audio
 
@@ -208,9 +208,9 @@ def test_leaving_gameplay_stops_music(game_audio: tuple[Game, FakeAudio]) -> Non
     press_key(game, pygame.K_RETURN)
 
     # Assert
-    assert calls_in_menu == ["stop_music"]
+    assert calls_in_menu == ["start_music:menu"]
     assert game.screen_manager.current is ScreenId.GAMEPLAY
-    assert audio.calls == ["stop_music", "start_music:level_01"]
+    assert audio.calls == ["start_music:menu", "ui_click", "start_music:level_01"]
 
 
 def test_menu_updates_do_not_play_gameplay_sounds(

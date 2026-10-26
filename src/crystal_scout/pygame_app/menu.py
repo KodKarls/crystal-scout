@@ -2,41 +2,40 @@ from enum import StrEnum
 
 import pygame
 
+from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR, MenuArtwork
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.theme import BACKGROUND_COLOR, HUD_TEXT_COLOR
+from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
 from crystal_scout.pygame_app.widgets import Button
-
-_ACCENT_COLOR = (106, 222, 198)
-_MUTED_COLOR = (145, 170, 192)
 
 
 class MenuAction(StrEnum):
     START = "start"
+    INSTRUCTIONS = "instructions"
     QUIT = "quit"
 
 
 class MainMenuScreen:
     def __init__(self, screen: pygame.Surface) -> None:
         self.screen = screen
-        scale = ScreenLayout(screen.get_size()).ui_scale
+        self.artwork = MenuArtwork(screen.get_size())
 
-        self._title_font = pygame.font.Font(None, max(1, round(84 * scale)))
-        self._body_font = pygame.font.Font(None, max(1, round(38 * scale)))
-        self._hint_font = pygame.font.Font(None, max(1, round(28 * scale)))
-
-        self.start_button = Button("NOWA GRA", (440, 390, 400, 72), screen.get_size())
-        self.quit_button = Button("WYJŚCIE", (440, 486, 400, 72), screen.get_size())
-        self.buttons = (self.start_button, self.quit_button)
+        self.start_button = Button("NOWA GRA", (440, 324, 400, 70), screen.get_size())
+        self.instructions_button = Button("INSTRUKCJA", (440, 418, 400, 70), screen.get_size())
+        self.quit_button = Button("WYJŚCIE", (440, 512, 400, 70), screen.get_size())
+        self.buttons = (self.start_button, self.instructions_button, self.quit_button)
+        self._actions = (MenuAction.START, MenuAction.INSTRUCTIONS, MenuAction.QUIT)
         self._focus_index = 0
-        self.start_button.focused = True
+
+        self.resize(screen)
+        self.reset_interaction()
 
     def resize(self, screen: pygame.Surface) -> None:
         self.screen = screen
+        self.artwork.resize(screen.get_size())
         scale = ScreenLayout(screen.get_size()).ui_scale
-
-        self._title_font = pygame.font.Font(None, max(1, round(84 * scale)))
-        self._body_font = pygame.font.Font(None, max(1, round(38 * scale)))
-        self._hint_font = pygame.font.Font(None, max(1, round(28 * scale)))
+        self._title_font = pygame.font.Font(None, max(1, round(88 * scale)))
+        self._body_font = pygame.font.Font(None, max(1, round(34 * scale)))
+        self._hint_font = pygame.font.Font(None, max(1, round(26 * scale)))
 
         for button in self.buttons:
             button.resize(screen.get_size())
@@ -45,8 +44,7 @@ class MainMenuScreen:
         for button in self.buttons:
             button.reset_interaction()
 
-        self._focus_index = 0
-        self.start_button.focused = True
+        self._focus(0)
 
     def _focus(self, index: int) -> None:
         self._focus_index = index
@@ -66,10 +64,7 @@ class MainMenuScreen:
                     self._focus(index)
                     break
 
-        for button, action in (
-            (self.start_button, MenuAction.START),
-            (self.quit_button, MenuAction.QUIT),
-        ):
+        for button, action in zip(self.buttons, self._actions, strict=True):
             if button.handle_event(event):
                 return action
 
@@ -83,19 +78,15 @@ class MainMenuScreen:
         color: tuple[int, int, int],
     ) -> None:
         image = font.render(text, True, color)
-        center = (
-            self.screen.get_width() // 2,
-            round(self.screen.get_height() * height_fraction),
-        )
-        self.screen.blit(image, image.get_rect(center=center))
+        position = (self.screen.get_width() // 2, round(self.screen.get_height() * height_fraction))
+        self.screen.blit(image, image.get_rect(center=position))
 
     def draw(self) -> None:
-        self.screen.fill(BACKGROUND_COLOR)
-
-        self._draw_centered("CRYSTAL SCOUT", self._title_font, 0.27, _ACCENT_COLOR)
-        self._draw_centered("Kryształowy Zwiadowca", self._body_font, 0.38, HUD_TEXT_COLOR)
+        self.artwork.draw(self.screen)
+        self._draw_centered("CRYSTAL SCOUT", self._title_font, 0.18, ACCENT_COLOR)
+        self._draw_centered("Kryształowy Zwiadowca", self._body_font, 0.28, HUD_TEXT_COLOR)
 
         for button in self.buttons:
             button.draw(self.screen)
 
-        self._draw_centered("STRZAŁKI / ENTER / MYSZ", self._hint_font, 0.86, _MUTED_COLOR)
+        self._draw_centered("STRZAŁKI / ENTER / MYSZ", self._hint_font, 0.91, MUTED_COLOR)

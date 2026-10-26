@@ -24,9 +24,9 @@ def test_menu_keyboard_focus_and_action(menu: MainMenuScreen) -> None:
 
     # Assert
     assert initially_focused is True
-    assert menu.quit_button.focused
+    assert menu.instructions_button.focused
     assert not menu.start_button.focused
-    assert selected_action is MenuAction.QUIT
+    assert selected_action is MenuAction.INSTRUCTIONS
 
 
 def test_menu_mouse_can_start_game(menu: MainMenuScreen) -> None:
@@ -99,5 +99,5 @@ def test_menu_rebinds_controls_after_resize(menu: MainMenuScreen) -> None:
 
     # Assert
     assert menu.screen is larger_surface
-    assert menu.start_button.rect.size == (600, 108)
+    assert menu.start_button.rect.size == (600, 105)
     assert menu.start_button.rect.centerx == 960

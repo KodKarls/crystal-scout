@@ -14,12 +14,14 @@ SOUND_NAMES = frozenset(
         "level_complete",
         "victory",
         "game_over",
+        "ui_click",
     }
 )
 
 # Music belongs to the Pygame adapter, not to the gameplay model.
 # Indices correspond to the three chambers of the current campaign.
 MUSIC_TRACKS = ("level_01", "level_02", "level_03")
+MENU_MUSIC_TRACK = "menu"
 
 
 class AudioManager:
@@ -32,7 +34,8 @@ class AudioManager:
             name: base.joinpath("sounds", f"{name}.wav").read_bytes() for name in SOUND_NAMES
         }
         self._music_data = {
-            name: base.joinpath("music", f"{name}.ogg").read_bytes() for name in MUSIC_TRACKS
+            name: base.joinpath("music", f"{name}.ogg").read_bytes()
+            for name in (*MUSIC_TRACKS, MENU_MUSIC_TRACK)
         }
 
         self._sounds: dict[str, pygame.mixer.Sound] = {}

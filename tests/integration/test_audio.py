@@ -5,7 +5,12 @@ import pygame
 import pytest
 
 import crystal_scout.pygame_app.audio as audio_module
-from crystal_scout.pygame_app.audio import MUSIC_TRACKS, SOUND_NAMES, AudioManager
+from crystal_scout.pygame_app.audio import (
+    MENU_MUSIC_TRACK,
+    MUSIC_TRACKS,
+    SOUND_NAMES,
+    AudioManager,
+)
 
 
 def test_audio_assets_are_present_in_package() -> None:
@@ -13,7 +18,7 @@ def test_audio_assets_are_present_in_package() -> None:
     resources = files("crystal_scout.pygame_app").joinpath("resources", "audio")
 
     # Act / Assert
-    for track in MUSIC_TRACKS:
+    for track in (*MUSIC_TRACKS, MENU_MUSIC_TRACK):
         assert resources.joinpath("music", f"{track}.ogg").read_bytes().startswith(b"OggS")
     for name in SOUND_NAMES:
         assert resources.joinpath("sounds", f"{name}.wav").read_bytes().startswith(b"RIFF")
@@ -153,3 +158,32 @@ def test_unknown_music_track_raises_in_silent_mode(
     # Act / Assert
     with pytest.raises(KeyError, match="Unknown music track"):
         audio.start_music("missing_track")
+
+
+def test_menu_uses_dedicated_music_file() -> None:
+    # Arrange
+    pygame.init()
+    audio = AudioManager()
+    resources = files("crystal_scout.pygame_app").joinpath("resources", "audio", "music")
+    expected_data = resources.joinpath("menu.ogg").read_bytes()
+
+    # Act
+    audio.start_music(MENU_MUSIC_TRACK)
+
+    # Assert
+    assert audio._current_track == MENU_MUSIC_TRACK
+    assert audio._music_playing is True
+    assert audio._music_data[MENU_MUSIC_TRACK] == expected_data
+
+
+def test_menu_music_differs_from_all_level_tracks() -> None:
+    # Arrange
+    resources = files("crystal_scout.pygame_app").joinpath("resources", "audio", "music")
+
+    # Act
+    menu_music = resources.joinpath("menu.ogg").read_bytes()
+    level_music = [resources.joinpath(f"{name}.ogg").read_bytes() for name in MUSIC_TRACKS]
+
+    # Assert
+    assert MENU_MUSIC_TRACK not in MUSIC_TRACKS
+    assert all(menu_music != track for track in level_music)

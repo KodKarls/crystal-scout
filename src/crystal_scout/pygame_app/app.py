@@ -4,10 +4,11 @@ from crystal_scout.gameplay.campaign import Campaign
 from crystal_scout.gameplay.level import LEVELS, LevelDefinition
 from crystal_scout.gameplay.model import GameState, GameStatus
 from crystal_scout.gameplay.player import PlayerInput
-from crystal_scout.pygame_app.audio import MUSIC_TRACKS, AudioManager
+from crystal_scout.pygame_app.audio import MENU_MUSIC_TRACK, MUSIC_TRACKS, AudioManager
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.display import DEFAULT_DISPLAY_SETTINGS, DisplaySettings
 from crystal_scout.pygame_app.input import read_player_input
+from crystal_scout.pygame_app.instructions import InstructionsScreen
 from crystal_scout.pygame_app.menu import MainMenuScreen, MenuAction
 from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.pygame_app.screens import ScreenId, ScreenManager
@@ -32,6 +33,7 @@ class Game:
 
         self.splash_screen = SplashScreen(self.screen)
         self.main_menu_screen = MainMenuScreen(self.screen)
+        self.instructions_screen = InstructionsScreen(self.screen)
         self.screen_manager = ScreenManager()
 
         self.clock = pygame.time.Clock()
@@ -50,6 +52,27 @@ class Game:
         self.campaign.restart()
         self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
 
+    def _show_menu(self) -> None:
+        if self.screen_manager.current is ScreenId.INSTRUCTIONS:
+            self.screen_manager.go_back()
+        else:
+            self.screen_manager.navigate(ScreenId.MENU)
+
+        self.main_menu_screen.reset_interaction()
+        self.audio.start_music(MENU_MUSIC_TRACK)
+
+    def _handle_menu_action(self, action: MenuAction) -> None:
+        self.audio.play_sound("ui_click")
+
+        if action is MenuAction.START:
+            self.start_new_game()
+            self.screen_manager.navigate(ScreenId.GAMEPLAY)
+        elif action is MenuAction.INSTRUCTIONS:
+            self.screen_manager.navigate(ScreenId.INSTRUCTIONS)
+            self.instructions_screen.reset_interaction()
+        elif action is MenuAction.QUIT:
+            self.is_running = False
+
     def _handle_keydown(self, key: int) -> None:
         screen = self.screen_manager.current
 
@@ -58,9 +81,7 @@ class Game:
                 self.is_running = False
         elif screen is ScreenId.GAMEPLAY:
             if key == pygame.K_ESCAPE:
-                self.audio.stop_music()
-                self.screen_manager.navigate(ScreenId.MENU)
-                self.main_menu_screen.reset_interaction()
+                self._show_menu()
             elif key == pygame.K_r and self.state.status in {
                 GameStatus.WON,
                 GameStatus.LOST,
@@ -70,23 +91,30 @@ class Game:
                 self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
 
     def handle_events(self) -> None:
+        initial_screen = self.screen_manager.current
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.is_running = False
+                break
+            elif self.screen_manager.current is not initial_screen:
+                # Never apply queued input to the screen opened by an earlier event.
+                continue
             elif self.screen_manager.current is ScreenId.SPLASH and event.type in {
                 pygame.KEYDOWN,
                 pygame.MOUSEBUTTONDOWN,
             }:
-                self.screen_manager.navigate(ScreenId.MENU)
+                self._show_menu()
             elif self.screen_manager.current is ScreenId.MENU:
                 action = self.main_menu_screen.handle_event(event)
-                if action is MenuAction.START:
-                    self.start_new_game()
-                    self.screen_manager.navigate(ScreenId.GAMEPLAY)
-                elif action is MenuAction.QUIT:
-                    self.is_running = False
+                if action is not None:
+                    self._handle_menu_action(action)
                 elif event.type == pygame.KEYDOWN:
                     self._handle_keydown(event.key)
+            elif self.screen_manager.current is ScreenId.INSTRUCTIONS:
+                if self.instructions_screen.handle_event(event):
+                    self.audio.play_sound("ui_click")
+                    self._show_menu()
             elif event.type == pygame.KEYDOWN:
                 self._handle_keydown(event.key)
 
@@ -95,7 +123,7 @@ class Game:
 
         if screen is ScreenId.SPLASH:
             if self.splash_screen.update(dt):
-                self.screen_manager.navigate(ScreenId.MENU)
+                self._show_menu()
             return
 
         if screen is not ScreenId.GAMEPLAY or self.state.status is not GameStatus.PLAYING:
@@ -133,6 +161,8 @@ class Game:
             self.splash_screen.draw()
         elif screen is ScreenId.MENU:
             self.main_menu_screen.draw()
+        elif screen is ScreenId.INSTRUCTIONS:
+            self.instructions_screen.draw()
         elif screen is ScreenId.GAMEPLAY:
             self.renderer.render(
                 self.state,
