@@ -8,7 +8,7 @@ from crystal_scout.pygame_app.audio import MUSIC_TRACKS, AudioManager
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.display import DEFAULT_DISPLAY_SETTINGS, DisplaySettings
 from crystal_scout.pygame_app.input import read_player_input
-from crystal_scout.pygame_app.menu import MainMenuScreen
+from crystal_scout.pygame_app.menu import MainMenuScreen, MenuAction
 from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.pygame_app.screens import ScreenId, ScreenManager
 from crystal_scout.pygame_app.splash import SplashScreen
@@ -54,15 +54,13 @@ class Game:
         screen = self.screen_manager.current
 
         if screen is ScreenId.MENU:
-            if key == pygame.K_RETURN:
-                self.start_new_game()
-                self.screen_manager.navigate(ScreenId.GAMEPLAY)
-            elif key == pygame.K_ESCAPE:
+            if key == pygame.K_ESCAPE:
                 self.is_running = False
         elif screen is ScreenId.GAMEPLAY:
             if key == pygame.K_ESCAPE:
                 self.audio.stop_music()
                 self.screen_manager.navigate(ScreenId.MENU)
+                self.main_menu_screen.reset_interaction()
             elif key == pygame.K_r and self.state.status in {
                 GameStatus.WON,
                 GameStatus.LOST,
@@ -80,6 +78,15 @@ class Game:
                 pygame.MOUSEBUTTONDOWN,
             }:
                 self.screen_manager.navigate(ScreenId.MENU)
+            elif self.screen_manager.current is ScreenId.MENU:
+                action = self.main_menu_screen.handle_event(event)
+                if action is MenuAction.START:
+                    self.start_new_game()
+                    self.screen_manager.navigate(ScreenId.GAMEPLAY)
+                elif action is MenuAction.QUIT:
+                    self.is_running = False
+                elif event.type == pygame.KEYDOWN:
+                    self._handle_keydown(event.key)
             elif event.type == pygame.KEYDOWN:
                 self._handle_keydown(event.key)
 

@@ -58,3 +58,26 @@ def test_screen_layout_uses_full_width_on_ultrawide_screen() -> None:
 def test_screen_layout_rejects_non_positive_screen_dimensions() -> None:
     with pytest.raises(ValueError, match="Screen dimensions must be positive"):
         ScreenLayout((0, 720))
+
+
+@pytest.mark.parametrize(
+    ("screen_size", "reference_rect", "expected"),
+    [
+        ((1280, 720), (440, 390, 400, 72), (440, 390, 400, 72)),
+        ((1600, 900), (440, 390, 400, 72), (550, 488, 500, 90)),
+        ((2560, 1080), (440, 390, 400, 72), (980, 585, 600, 108)),
+    ],
+)
+def test_scale_ui_rect_centers_controls_without_stretching(
+    screen_size: tuple[int, int],
+    reference_rect: tuple[int, int, int, int],
+    expected: tuple[int, int, int, int],
+) -> None:
+    # Arrange
+    layout = ScreenLayout(screen_size)
+
+    # Act
+    actual = layout.scale_ui_rect(reference_rect)
+
+    # Assert
+    assert actual == expected

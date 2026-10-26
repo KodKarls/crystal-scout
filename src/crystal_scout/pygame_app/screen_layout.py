@@ -48,3 +48,19 @@ class ScreenLayout:
         panel_top = world_top + (world_height - panel_height) // 2
 
         return panel_left, panel_top, panel_width, panel_height
+
+    def scale_ui_rect(self, reference_rect: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+        x, y, width, height = reference_rect
+        reference_width, reference_height = REFERENCE_SCREEN_SIZE
+        screen_width, screen_height = self.screen_size
+
+        scale = self.ui_scale
+        offset_x = (screen_width - reference_width * scale) / 2
+        offset_y = (screen_height - reference_height * scale) / 2
+
+        return (
+            round(offset_x + x * scale),
+            round(offset_y + y * scale),
+            max(1, round(width * scale)),
+            max(1, round(height * scale)),
+        )
