@@ -8,6 +8,7 @@ from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.config import GAME_TITLE, SPLASH_DURATION_SECONDS
 from crystal_scout.pygame_app.display import DEFAULT_WINDOW_SIZE, DisplaySettings
 from crystal_scout.pygame_app.menu import MainMenuScreen
+from crystal_scout.pygame_app.pause import PauseScreen
 from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.pygame_app.screens import ScreenId, ScreenManager
 from crystal_scout.pygame_app.splash import SplashScreen
@@ -95,6 +96,7 @@ def test_game_initializes_runtime_components(game: Game) -> None:
     assert isinstance(game.renderer, Renderer)
     assert isinstance(game.splash_screen, SplashScreen)
     assert isinstance(game.main_menu_screen, MainMenuScreen)
+    assert isinstance(game.pause_screen, PauseScreen)
     assert isinstance(game.screen_manager, ScreenManager)
     assert game.renderer.screen is expected_screen
     assert game.splash_screen.screen is expected_screen
@@ -160,7 +162,7 @@ def test_menu_enter_begins_fresh_campaign(game: Game) -> None:
     assert game.state.status is GameStatus.PLAYING
 
 
-def test_escape_returns_from_gameplay_to_menu_without_quitting(game: Game) -> None:
+def test_escape_pauses_gameplay_without_quitting(game: Game) -> None:
     # Arrange
     enter_game(game)
     previous_state = game.state
@@ -169,7 +171,7 @@ def test_escape_returns_from_gameplay_to_menu_without_quitting(game: Game) -> No
     press_key(game, pygame.K_ESCAPE)
 
     # Assert
-    assert game.screen_manager.current is ScreenId.MENU
+    assert game.screen_manager.current is ScreenId.PAUSED
     assert game.state is previous_state
     assert game.is_running is True
 
@@ -181,6 +183,8 @@ def test_enter_from_menu_restarts_campaign(game: Game) -> None:
 
     # Act
     press_key(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_DOWN)
+    press_key(game, pygame.K_RETURN)
     press_key(game, pygame.K_RETURN)
 
     # Assert
@@ -238,6 +242,8 @@ def test_menu_does_not_update_after_return_from_gameplay(
 
     # Act
     press_key(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_DOWN)
+    press_key(game, pygame.K_RETURN)
     game.update(0.2, PlayerInput(1, 0))
 
     # Assert

@@ -23,6 +23,12 @@ class FakeAudio:
     def stop_music(self) -> None:
         self.calls.append("stop_music")
 
+    def pause_music(self) -> None:
+        self.calls.append("pause_music")
+
+    def resume_music(self) -> None:
+        self.calls.append("resume_music")
+
     def shutdown(self) -> None:
         self.calls.append("shutdown")
 
@@ -198,19 +204,45 @@ def test_menu_music_starts_on_entry_before_level_music(monkeypatch: pytest.Monke
     assert fake.calls == ["start_music:menu", "ui_click", "start_music:level_01"]
 
 
+@pytest.mark.parametrize("key", [pygame.K_ESCAPE, pygame.K_p])
+def test_pause_and_resume_reuse_music_without_restarting_track(
+    game_audio: tuple[Game, FakeAudio], key: int
+) -> None:
+    # Arrange
+    game, audio = game_audio
+
+    # Act
+    press_key(game, key)
+    calls_while_paused = audio.calls.copy()
+    press_key(game, key)
+
+    # Assert
+    assert calls_while_paused == ["pause_music"]
+    assert game.screen_manager.current is ScreenId.GAMEPLAY
+    assert audio.calls == ["pause_music", "ui_click", "resume_music"]
+
+
 def test_leaving_gameplay_switches_to_menu_music(game_audio: tuple[Game, FakeAudio]) -> None:
     # Arrange
     game, audio = game_audio
 
     # Act
     press_key(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_DOWN)
+    press_key(game, pygame.K_RETURN)
     calls_in_menu = audio.calls.copy()
     press_key(game, pygame.K_RETURN)
 
     # Assert
-    assert calls_in_menu == ["start_music:menu"]
+    assert calls_in_menu == ["pause_music", "ui_click", "start_music:menu"]
     assert game.screen_manager.current is ScreenId.GAMEPLAY
-    assert audio.calls == ["start_music:menu", "ui_click", "start_music:level_01"]
+    assert audio.calls == [
+        "pause_music",
+        "ui_click",
+        "start_music:menu",
+        "ui_click",
+        "start_music:level_01",
+    ]
 
 
 def test_menu_updates_do_not_play_gameplay_sounds(
@@ -219,6 +251,8 @@ def test_menu_updates_do_not_play_gameplay_sounds(
     # Arrange
     game, audio = game_audio
     press_key(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_DOWN)
+    press_key(game, pygame.K_RETURN)
     audio.calls.clear()
 
     def change_score(_dt: float, _input: PlayerInput) -> None:

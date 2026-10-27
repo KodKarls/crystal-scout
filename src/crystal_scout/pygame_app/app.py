@@ -10,6 +10,7 @@ from crystal_scout.pygame_app.display import DEFAULT_DISPLAY_SETTINGS, DisplaySe
 from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.pygame_app.instructions import InstructionsScreen
 from crystal_scout.pygame_app.menu import MainMenuScreen, MenuAction
+from crystal_scout.pygame_app.pause import PauseAction, PauseScreen
 from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.pygame_app.screens import ScreenId, ScreenManager
 from crystal_scout.pygame_app.splash import SplashScreen
@@ -34,12 +35,14 @@ class Game:
         self.splash_screen = SplashScreen(self.screen)
         self.main_menu_screen = MainMenuScreen(self.screen)
         self.instructions_screen = InstructionsScreen(self.screen)
+        self.pause_screen = PauseScreen(self.screen)
         self.screen_manager = ScreenManager()
 
         self.clock = pygame.time.Clock()
         self.is_running = True
 
         self.campaign = Campaign(self.levels)
+        self._animation_time = 0.0
         self.audio = AudioManager()
 
     @property
@@ -50,6 +53,7 @@ class Game:
 
     def start_new_game(self) -> None:
         self.campaign.restart()
+        self._animation_time = 0.0
         self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
 
     def _show_menu(self) -> None:
@@ -60,6 +64,22 @@ class Game:
 
         self.main_menu_screen.reset_interaction()
         self.audio.start_music(MENU_MUSIC_TRACK)
+
+    def _pause_gameplay(self) -> None:
+        self.screen_manager.navigate(ScreenId.PAUSED)
+        self.pause_screen.reset_interaction()
+        self.audio.pause_music()
+
+    def _resume_gameplay(self) -> None:
+        self.screen_manager.navigate(ScreenId.GAMEPLAY)
+        self.audio.resume_music()
+
+    def _handle_pause_action(self, action: PauseAction) -> None:
+        self.audio.play_sound("ui_click")
+        if action is PauseAction.RESUME:
+            self._resume_gameplay()
+        elif action is PauseAction.MENU:
+            self._show_menu()
 
     def _handle_menu_action(self, action: MenuAction) -> None:
         self.audio.play_sound("ui_click")
@@ -80,8 +100,11 @@ class Game:
             if key == pygame.K_ESCAPE:
                 self.is_running = False
         elif screen is ScreenId.GAMEPLAY:
-            if key == pygame.K_ESCAPE:
-                self._show_menu()
+            if key in (pygame.K_ESCAPE, pygame.K_p):
+                if self.state.status is GameStatus.PLAYING:
+                    self._pause_gameplay()
+                elif key == pygame.K_ESCAPE:
+                    self._show_menu()
             elif key == pygame.K_r and self.state.status in {
                 GameStatus.WON,
                 GameStatus.LOST,
@@ -106,15 +129,19 @@ class Game:
             }:
                 self._show_menu()
             elif self.screen_manager.current is ScreenId.MENU:
-                action = self.main_menu_screen.handle_event(event)
-                if action is not None:
-                    self._handle_menu_action(action)
+                menu_action = self.main_menu_screen.handle_event(event)
+                if menu_action is not None:
+                    self._handle_menu_action(menu_action)
                 elif event.type == pygame.KEYDOWN:
                     self._handle_keydown(event.key)
             elif self.screen_manager.current is ScreenId.INSTRUCTIONS:
                 if self.instructions_screen.handle_event(event):
                     self.audio.play_sound("ui_click")
                     self._show_menu()
+            elif self.screen_manager.current is ScreenId.PAUSED:
+                pause_action = self.pause_screen.handle_event(event)
+                if pause_action is not None:
+                    self._handle_pause_action(pause_action)
             elif event.type == pygame.KEYDOWN:
                 self._handle_keydown(event.key)
 
@@ -135,6 +162,7 @@ class Game:
         gate_was_open = state.gate_open
         status_before = state.status
 
+        self._animation_time += max(0.0, dt)
         self.campaign.update(dt, player_input)
 
         if state.score > score_before:
@@ -163,13 +191,16 @@ class Game:
             self.main_menu_screen.draw()
         elif screen is ScreenId.INSTRUCTIONS:
             self.instructions_screen.draw()
-        elif screen is ScreenId.GAMEPLAY:
+        elif screen in (ScreenId.GAMEPLAY, ScreenId.PAUSED):
             self.renderer.render(
                 self.state,
                 level_name=self.campaign.current_level.name,
                 level_number=self.campaign.level_number,
                 level_count=self.campaign.level_count,
+                animation_time=self._animation_time,
             )
+            if screen is ScreenId.PAUSED:
+                self.pause_screen.draw()
         else:
             raise RuntimeError(f"Screen {screen} is not implemented yet")
 
