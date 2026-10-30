@@ -14,6 +14,12 @@ from crystal_scout.pygame_app.screens import ScreenId
 class FakeAudio:
     calls: list[str] = field(default_factory=list)
 
+    def set_music_volume(self, volume: float) -> None:
+        self.music_volume = volume
+
+    def set_sfx_volume(self, volume: float) -> None:
+        self.sfx_volume = volume
+
     def play_sound(self, name: str) -> None:
         self.calls.append(name)
 
@@ -229,6 +235,7 @@ def test_leaving_gameplay_switches_to_menu_music(game_audio: tuple[Game, FakeAud
     # Act
     press_key(game, pygame.K_ESCAPE)
     press_key(game, pygame.K_DOWN)
+    press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_RETURN)
     calls_in_menu = audio.calls.copy()
     press_key(game, pygame.K_RETURN)
@@ -251,6 +258,7 @@ def test_menu_updates_do_not_play_gameplay_sounds(
     # Arrange
     game, audio = game_audio
     press_key(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_RETURN)
     audio.calls.clear()

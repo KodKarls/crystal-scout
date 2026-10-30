@@ -139,30 +139,40 @@ def test_mouse_buttons_resume_or_return_to_menu(game: Game) -> None:
     assert game.state is state
 
 
-def test_settings_button_is_disabled_until_next_stage(game: Game) -> None:
+def test_settings_button_opens_settings_and_returns_to_pause(game: Game) -> None:
     # Arrange
+    state = game.state
     press_key(game, pygame.K_ESCAPE)
-    button = game.pause_screen.settings_button
 
     # Act
-    click(game, button.rect.center)
+    click(game, game.pause_screen.settings_button.rect.center)
+    opened = game.screen_manager.current
+    game.update(10.0, PlayerInput(1, 0))
+    press_key(game, pygame.K_ESCAPE)
 
     # Assert
-    assert button.disabled
+    assert opened is ScreenId.SETTINGS
     assert game.screen_manager.current is ScreenId.PAUSED
+    assert game.state is state
 
 
-def test_pause_controls_skip_disabled_settings_button(game: Game) -> None:
+def test_pause_keyboard_can_focus_settings_and_menu(game: Game) -> None:
     # Arrange
     press_key(game, pygame.K_ESCAPE)
 
     # Act
     press_key(game, pygame.K_DOWN)
-    focused = game.pause_screen.menu_button.focused
+    settings_focused = game.pause_screen.settings_button.focused
+    press_key(game, pygame.K_RETURN)
+    opened = game.screen_manager.current
+    press_key(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_DOWN)
+    press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_RETURN)
 
     # Assert
-    assert focused is True
+    assert settings_focused is True
+    assert opened is ScreenId.SETTINGS
     assert game.screen_manager.current is ScreenId.MENU
 
 

@@ -10,6 +10,7 @@ from crystal_scout.pygame_app.widgets import Button
 
 class PauseAction(StrEnum):
     RESUME = "resume"
+    SETTINGS = "settings"
     MENU = "menu"
 
 
@@ -19,10 +20,8 @@ class PauseScreen:
         self.settings_button = Button("USTAWIENIA", (430, 435, 420, 70), screen.get_size())
         self.menu_button = Button("MENU GŁÓWNE", (430, 528, 420, 70), screen.get_size())
 
-        self.settings_button.set_disabled(True)
         self.buttons = (self.resume_button, self.settings_button, self.menu_button)
-        self._active_buttons = (self.resume_button, self.menu_button)
-        self._actions = (PauseAction.RESUME, PauseAction.MENU)
+        self._actions = (PauseAction.RESUME, PauseAction.SETTINGS, PauseAction.MENU)
         self._focus_index = 0
 
         self.resize(screen)
@@ -51,7 +50,7 @@ class PauseScreen:
 
     def _focus(self, index: int) -> None:
         self._focus_index = index
-        for i, button in enumerate(self._active_buttons):
+        for i, button in enumerate(self.buttons):
             button.focused = i == index
 
     def handle_event(self, event: pygame.event.Event) -> PauseAction | None:
@@ -60,16 +59,16 @@ class PauseScreen:
                 return PauseAction.RESUME
             if event.key in (pygame.K_UP, pygame.K_DOWN):
                 direction = 1 if event.key == pygame.K_DOWN else -1
-                self._focus((self._focus_index + direction) % len(self._active_buttons))
+                self._focus((self._focus_index + direction) % len(self.buttons))
                 return None
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for index, button in enumerate(self._active_buttons):
+            for index, button in enumerate(self.buttons):
                 if button.rect.collidepoint(event.pos):
                     self._focus(index)
                     break
 
-        for button, action in zip(self._active_buttons, self._actions, strict=True):
+        for button, action in zip(self.buttons, self._actions, strict=True):
             if button.handle_event(event):
                 return action
 

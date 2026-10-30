@@ -11,6 +11,7 @@ from crystal_scout.pygame_app.widgets import Button
 class MenuAction(StrEnum):
     START = "start"
     INSTRUCTIONS = "instructions"
+    SETTINGS = "settings"
     QUIT = "quit"
 
 
@@ -19,11 +20,22 @@ class MainMenuScreen:
         self.screen = screen
         self.artwork = MenuArtwork(screen.get_size())
 
-        self.start_button = Button("NOWA GRA", (440, 324, 400, 70), screen.get_size())
-        self.instructions_button = Button("INSTRUKCJA", (440, 418, 400, 70), screen.get_size())
-        self.quit_button = Button("WYJŚCIE", (440, 512, 400, 70), screen.get_size())
-        self.buttons = (self.start_button, self.instructions_button, self.quit_button)
-        self._actions = (MenuAction.START, MenuAction.INSTRUCTIONS, MenuAction.QUIT)
+        self.start_button = Button("NOWA GRA", (440, 282, 400, 70), screen.get_size())
+        self.instructions_button = Button("INSTRUKCJA", (440, 367, 400, 70), screen.get_size())
+        self.settings_button = Button("USTAWIENIA", (440, 452, 400, 70), screen.get_size())
+        self.quit_button = Button("WYJŚCIE", (440, 537, 400, 70), screen.get_size())
+        self.buttons = (
+            self.start_button,
+            self.instructions_button,
+            self.settings_button,
+            self.quit_button,
+        )
+        self._actions = (
+            MenuAction.START,
+            MenuAction.INSTRUCTIONS,
+            MenuAction.SETTINGS,
+            MenuAction.QUIT,
+        )
         self._focus_index = 0
 
         self.resize(screen)

@@ -184,6 +184,7 @@ def test_enter_from_menu_restarts_campaign(game: Game) -> None:
     # Act
     press_key(game, pygame.K_ESCAPE)
     press_key(game, pygame.K_DOWN)
+    press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_RETURN)
     press_key(game, pygame.K_RETURN)
 
@@ -242,6 +243,7 @@ def test_menu_does_not_update_after_return_from_gameplay(
 
     # Act
     press_key(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_RETURN)
     game.update(0.2, PlayerInput(1, 0))

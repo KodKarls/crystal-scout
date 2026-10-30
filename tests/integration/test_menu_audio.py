@@ -12,6 +12,12 @@ from crystal_scout.pygame_app.screens import ScreenId
 class FakeAudio:
     calls: list[str] = field(default_factory=list)
 
+    def set_music_volume(self, volume: float) -> None:
+        self.music_volume = volume
+
+    def set_sfx_volume(self, volume: float) -> None:
+        self.sfx_volume = volume
+
     def play_sound(self, name: str) -> None:
         self.calls.append(f"sound:{name}")
 
@@ -99,6 +105,7 @@ def test_quit_menu_plays_click(game_with_audio: tuple[Game, FakeAudio]) -> None:
     game, audio = game_with_audio
     press_key(game, pygame.K_SPACE)
     audio.calls.clear()
+    press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_DOWN)
     press_key(game, pygame.K_DOWN)
 

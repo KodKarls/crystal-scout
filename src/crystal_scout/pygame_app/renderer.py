@@ -30,6 +30,11 @@ class Renderer:
         self._result_font_size = RESULT_FONT_SIZE
         self._result_font = pygame.font.Font(None, self._result_font_size)
 
+    def resize(self, screen: pygame.Surface) -> None:
+        self.screen = screen
+        self.layout = ScreenLayout(screen.get_size())
+        self.viewport = WorldViewport(self.layout.world_rect)
+
     def render(
         self,
         state: GameState,

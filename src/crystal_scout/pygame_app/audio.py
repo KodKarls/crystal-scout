@@ -1,4 +1,5 @@
 import logging
+import math
 from importlib.resources import files
 from io import BytesIO
 
@@ -43,6 +44,8 @@ class AudioManager:
         self._music_playing = False
         self._music_paused = False
         self._current_track: str | None = None
+        self._music_volume = 1.0
+        self._sfx_volume = 1.0
 
         if pygame.mixer.get_init() is None:
             try:
@@ -55,13 +58,38 @@ class AudioManager:
         for name, data in sound_data.items():
             self._sounds[name] = pygame.mixer.Sound(file=BytesIO(data))
 
-        for sound in self._sounds.values():
-            sound.set_volume(1.0)
-        pygame.mixer.music.set_volume(1.0)
+        self.set_sfx_volume(self._sfx_volume)
+        self.set_music_volume(self._music_volume)
 
     @property
     def enabled(self) -> bool:
         return self._enabled
+
+    @property
+    def music_volume(self) -> float:
+        return self._music_volume
+
+    @property
+    def sfx_volume(self) -> float:
+        return self._sfx_volume
+
+    @staticmethod
+    def _check_volume(value: float) -> None:
+        if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+            raise ValueError("Volume must be between 0 and 1")
+
+    def set_music_volume(self, volume: float) -> None:
+        self._check_volume(volume)
+        self._music_volume = volume
+        if self._enabled:
+            pygame.mixer.music.set_volume(volume)
+
+    def set_sfx_volume(self, volume: float) -> None:
+        self._check_volume(volume)
+        self._sfx_volume = volume
+        if self._enabled:
+            for sound in self._sounds.values():
+                sound.set_volume(volume)
 
     def play_sound(self, name: str) -> None:
         if name not in SOUND_NAMES:
@@ -81,7 +109,7 @@ class AudioManager:
             return
 
         pygame.mixer.music.load(BytesIO(self._music_data[track]), "ogg")
-        pygame.mixer.music.set_volume(1.0)
+        pygame.mixer.music.set_volume(self._music_volume)
         pygame.mixer.music.play(loops=-1)
         self._current_track = track
         self._music_playing = True
