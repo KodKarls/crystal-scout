@@ -6,6 +6,7 @@ from crystal_scout.pygame_app.config import (
     HUD_FONT_SIZE,
     HUD_PADDING,
 )
+from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
 from crystal_scout.pygame_app.theme import (
     HUD_BACKGROUND_COLOR,
@@ -14,7 +15,8 @@ from crystal_scout.pygame_app.theme import (
 
 
 class Hud:
-    def __init__(self) -> None:
+    def __init__(self, localizer: Localizer | None = None) -> None:
+        self.localizer = localizer or Localizer()
         self._font_size = HUD_FONT_SIZE
         self._font = pygame.font.Font(None, self._font_size)
 
@@ -35,12 +37,16 @@ class Hud:
         pygame.draw.rect(screen, HUD_BACKGROUND_COLOR, hud_rect)
 
         collected_crystals = total_crystals - remaining_crystals
-        text = (
-            f"{level_name} ({level_number}/{level_count})   "
-            f"Kryształy: {collected_crystals}/{total_crystals}   "
-            f"Punkty: {score}   "
-            f"Czas: {math.ceil(time_left)} s   "
-            f"Energia: {energy}"
+        text = self.localizer.text(
+            "hud.status",
+            level=self.localizer.level_name(level_name),
+            number=level_number,
+            count=level_count,
+            collected=collected_crystals,
+            total=total_crystals,
+            score=score,
+            time=math.ceil(time_left),
+            energy=energy,
         )
 
         font_size = max(1, round(HUD_FONT_SIZE * layout.ui_scale))

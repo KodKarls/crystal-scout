@@ -1,6 +1,7 @@
 import pygame
 
 from crystal_scout.pygame_app.config import SPLASH_DURATION_SECONDS
+from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR, MenuArtwork
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
 from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
@@ -11,10 +12,12 @@ class SplashScreen:
         self,
         screen: pygame.Surface,
         duration: float = SPLASH_DURATION_SECONDS,
+        localizer: Localizer | None = None,
     ) -> None:
         if duration < 0:
             raise ValueError("Splash duration must not be negative")
 
+        self.localizer = localizer or Localizer()
         self.duration = duration
         self.elapsed = 0.0
         self.resize(screen)
@@ -47,10 +50,14 @@ class SplashScreen:
 
     def draw(self) -> None:
         self.artwork.draw(self.screen)
-        self._draw_centered("CRYSTAL SCOUT", self._title_font, 0.44, ACCENT_COLOR)
-        self._draw_centered("Kryształowy Zwiadowca", self._body_font, 0.55, HUD_TEXT_COLOR)
         self._draw_centered(
-            "Dowolny klawisz lub kliknięcie - pomiń",
+            self.localizer.text("brand.title"), self._title_font, 0.44, ACCENT_COLOR
+        )
+        self._draw_centered(
+            self.localizer.text("brand.subtitle"), self._body_font, 0.55, HUD_TEXT_COLOR
+        )
+        self._draw_centered(
+            self.localizer.text("splash.skip"),
             self._hint_font,
             0.83,
             MUTED_COLOR,

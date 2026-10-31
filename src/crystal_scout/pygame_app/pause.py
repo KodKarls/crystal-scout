@@ -2,6 +2,7 @@ from enum import StrEnum
 
 import pygame
 
+from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
 from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
@@ -15,16 +16,18 @@ class PauseAction(StrEnum):
 
 
 class PauseScreen:
-    def __init__(self, screen: pygame.Surface) -> None:
-        self.resume_button = Button("WZNÓW GRĘ", (430, 342, 420, 70), screen.get_size())
-        self.settings_button = Button("USTAWIENIA", (430, 435, 420, 70), screen.get_size())
-        self.menu_button = Button("MENU GŁÓWNE", (430, 528, 420, 70), screen.get_size())
+    def __init__(self, screen: pygame.Surface, localizer: Localizer | None = None) -> None:
+        self.localizer = localizer or Localizer()
+        self.resume_button = Button("", (430, 342, 420, 70), screen.get_size())
+        self.settings_button = Button("", (430, 435, 420, 70), screen.get_size())
+        self.menu_button = Button("", (430, 528, 420, 70), screen.get_size())
 
         self.buttons = (self.resume_button, self.settings_button, self.menu_button)
         self._actions = (PauseAction.RESUME, PauseAction.SETTINGS, PauseAction.MENU)
         self._focus_index = 0
 
         self.resize(screen)
+        self.set_language()
         self.reset_interaction()
 
     def resize(self, screen: pygame.Surface) -> None:
@@ -41,6 +44,13 @@ class PauseScreen:
 
         for button in self.buttons:
             button.resize(screen.get_size())
+
+    def set_language(self) -> None:
+        t = self.localizer.text
+
+        self.resume_button.label = t("pause.resume")
+        self.settings_button.label = t("pause.settings")
+        self.menu_button.label = t("pause.menu")
 
     def reset_interaction(self) -> None:
         for button in self.buttons:
@@ -91,10 +101,12 @@ class PauseScreen:
         pygame.draw.rect(self.screen, (19, 34, 54), panel, border_radius=14)
         pygame.draw.rect(self.screen, (73, 122, 139), panel, 2, border_radius=14)
 
-        self._draw_centered("PAUZA", self._title_font, 230, ACCENT_COLOR)
-        self._draw_centered("Rozgrywka została zatrzymana", self._body_font, 292, HUD_TEXT_COLOR)
+        self._draw_centered(self.localizer.text("pause.title"), self._title_font, 230, ACCENT_COLOR)
+        self._draw_centered(
+            self.localizer.text("pause.description"), self._body_font, 292, HUD_TEXT_COLOR
+        )
 
         for button in self.buttons:
             button.draw(self.screen)
 
-        self._draw_centered("ESC / P - wznów grę", self._hint_font, 634, MUTED_COLOR)
+        self._draw_centered(self.localizer.text("pause.hint"), self._hint_font, 634, MUTED_COLOR)

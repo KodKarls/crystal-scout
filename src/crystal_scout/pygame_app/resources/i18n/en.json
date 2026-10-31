@@ -1,0 +1,93 @@
+{
+  "brand": {
+    "title": "CRYSTAL SCOUT",
+    "subtitle": "Crystal Scout"
+  },
+  "splash": {
+    "skip": "Press any key or click to skip"
+  },
+  "menu": {
+    "start": "NEW GAME",
+    "instructions": "HOW TO PLAY",
+    "settings": "SETTINGS",
+    "quit": "QUIT",
+    "hint": "ARROWS / ENTER / MOUSE"
+  },
+  "instructions": {
+    "title": "MISSION BRIEFING",
+    "back": "BACK TO MENU",
+    "hint": "ESC - go back",
+    "sections": [
+      [
+        [
+          "YOUR MISSION",
+          "Collect every crystal in the chamber.",
+          "Then reach the open exit gate."
+        ],
+        [
+          "CONTROLS",
+          "Move using WASD or the arrow keys.",
+          "Avoid walls and patrolling drones."
+        ],
+        [
+          "CRYSTALS",
+          "Each crystal earns you 10 points.",
+          "Collect them all to open the gate."
+        ]
+      ],
+      [
+        [
+          "TIME AND ENERGY",
+          "Each chamber has its own time limit.",
+          "Running out of time or energy ends the game."
+        ],
+        [
+          "DRONES",
+          "Touching a drone costs one energy point.",
+          "You are briefly protected after a hit."
+        ],
+        [
+          "WHAT'S NEXT",
+          "Press Enter to enter the next chamber.",
+          "Press R to restart after winning or losing."
+        ]
+      ]
+    ]
+  },
+  "pause": {
+    "title": "PAUSED",
+    "description": "Your adventure is on hold",
+    "resume": "RESUME",
+    "settings": "SETTINGS",
+    "menu": "MAIN MENU",
+    "hint": "ESC / P - resume"
+  },
+  "settings": {
+    "title": "SETTINGS",
+    "resolution": "Resolution",
+    "display_mode": "Display mode",
+    "fullscreen": "Fullscreen",
+    "music": "Music",
+    "sfx": "Sound effects",
+    "language": "Language",
+    "back": "BACK",
+    "hint": "ARROWS / ENTER / MOUSE · ESC - go back",
+    "save_failed": "Could not save settings",
+    "display_unavailable": "This display mode is unavailable"
+  },
+  "hud": {
+    "status": "{level} ({number}/{count})   Crystals: {collected}/{total}   Score: {score}   Time: {time}s   Energy: {energy}"
+  },
+  "result": {
+    "complete": "Chamber complete! Enter - next chamber",
+    "won": "Victory! R - new game",
+    "no_energy": "Out of energy. R - new game",
+    "time_expired": "Time's up. R - new game",
+    "lost": "Game over. R - new game"
+  },
+  "levels": {
+    "Sektor wydobywczy": "Mining sector",
+    "Stacja zasilania": "Power station",
+    "Rdzen stacji": "Station core"
+  }
+}

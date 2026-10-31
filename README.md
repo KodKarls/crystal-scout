@@ -46,6 +46,13 @@ Alternatywnie pakiet można uruchomić jako moduł:
 uv run python -m crystal_scout
 ```
 
+## Język interfejsu (PL / EN-GB)
+
+W menu **Ustawienia** wybierz flagę Polski lub Wielkiej Brytanii. Możesz kliknąć flagę
+myszą albo zaznaczyć wiersz **Język / Language** strzałkami góra/dół i przełączać
+język strzałkami lewo/prawo.
+
+
 ## Najważniejsze polecenia
 
 Uruchomienie testów:

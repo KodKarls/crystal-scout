@@ -13,6 +13,7 @@ from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.display import DisplaySettings, available_resolutions
 from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.pygame_app.instructions import InstructionsScreen
+from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.menu import MainMenuScreen, MenuAction
 from crystal_scout.pygame_app.pause import PauseAction, PauseScreen
 from crystal_scout.pygame_app.preferences import PreferencesStore
@@ -38,6 +39,7 @@ class Game:
         self.preferences = self.preferences_store.load()
         if display_settings is not None:
             self.preferences = replace(self.preferences, display=display_settings)
+        self.localizer = Localizer(self.preferences.language)
         self.display_settings = self.preferences.display
         display_flags = pygame.FULLSCREEN if self.display_settings.fullscreen else 0
         try:
@@ -51,18 +53,19 @@ class Game:
             self.screen = pygame.display.set_mode(self.display_settings.window_size)
         pygame.display.set_caption(GAME_TITLE)
 
-        self.renderer = Renderer(self.screen)
+        self.renderer = Renderer(self.screen, self.localizer)
 
-        self.splash_screen = SplashScreen(self.screen)
-        self.main_menu_screen = MainMenuScreen(self.screen)
-        self.instructions_screen = InstructionsScreen(self.screen)
-        self.pause_screen = PauseScreen(self.screen)
+        self.splash_screen = SplashScreen(self.screen, localizer=self.localizer)
+        self.main_menu_screen = MainMenuScreen(self.screen, self.localizer)
+        self.instructions_screen = InstructionsScreen(self.screen, self.localizer)
+        self.pause_screen = PauseScreen(self.screen, self.localizer)
         self.settings_screen = SettingsScreen(
             self.screen,
             self.preferences,
             available_resolutions(
                 tuple(pygame.display.get_desktop_sizes()), self.display_settings.window_size
             ),
+            self.localizer,
         )
         self.screen_manager = ScreenManager()
 
@@ -100,7 +103,7 @@ class Game:
             self.preferences_store.save(self.preferences)
         except OSError as error:
             LOGGER.warning("Cannot save preferences: %s", error)
-            self.settings_screen.message = "Nie udało się zapisać ustawień"
+            self.settings_screen.message = self.localizer.text("settings.save_failed")
 
     def _open_settings(self) -> None:
         self.screen_manager.navigate(ScreenId.SETTINGS)
@@ -139,7 +142,7 @@ class Game:
             old_flags = pygame.FULLSCREEN if old.fullscreen else 0
             self._bind_screen(pygame.display.set_mode(old.window_size, flags=old_flags))
             self.settings_screen.sync(self.preferences)
-            self.settings_screen.message = "Ten tryb ekranu jest niedostępny"
+            self.settings_screen.message = self.localizer.text("settings.display_unavailable")
             return
 
         self.display_settings = settings
@@ -151,6 +154,23 @@ class Game:
         )
         self._save_preferences()
 
+    def _apply_language(self, language: str) -> None:
+        if language == self.preferences.language:
+            return
+
+        self.localizer.set_language(language)
+        self.preferences = replace(self.preferences, language=language)
+        for screen in (
+            self.main_menu_screen,
+            self.instructions_screen,
+            self.pause_screen,
+            self.settings_screen,
+        ):
+            screen.set_language()
+
+        self.settings_screen.message = ""
+        self._save_preferences()
+
     def _handle_settings_action(self, action: SettingsAction) -> None:
         if action is SettingsAction.BACK:
             self.audio.play_sound("ui_click")
@@ -158,6 +178,9 @@ class Game:
         elif action is SettingsAction.DISPLAY:
             self.audio.play_sound("ui_click")
             self._apply_display_settings(self.settings_screen.display_settings)
+        elif action is SettingsAction.LANGUAGE:
+            self.audio.play_sound("ui_click")
+            self._apply_language(self.settings_screen.language_selector.language)
         elif action is SettingsAction.MUSIC:
             volume = self.settings_screen.music_slider.value
             self.audio.set_music_volume(volume)

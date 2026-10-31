@@ -2,53 +2,19 @@
 
 import pygame
 
+from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR, MenuArtwork
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
 from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
 from crystal_scout.pygame_app.widgets import Button
 
-_INSTRUCTIONS = (
-    (
-        (
-            "CEL MISJI",
-            "Zbierz wszystkie kryształy w komnacie.",
-            "Następnie przejdź przez otwartą bramę.",
-        ),
-        (
-            "STEROWANIE",
-            "WASD lub strzałki - poruszanie postacią.",
-            "Unikaj ścian i patrolujących dronów.",
-        ),
-        (
-            "KRYSZTAŁY",
-            "Każdy kryształ daje 10 punktów.",
-            "Komplet kryształów otwiera bramę.",
-        ),
-    ),
-    (
-        (
-            "CZAS I ENERGIA",
-            "Każda komnata ma własny limit czasu.",
-            "Brak czasu lub energii oznacza przegraną.",
-        ),
-        (
-            "DRONY",
-            "Dotknięcie drona zabiera 1 energię.",
-            "Po trafieniu masz krótką odporność.",
-        ),
-        (
-            "KOLEJNE KROKI",
-            "Enter - kolejna komnata po ukończeniu.",
-            "R - nowa gra po wygranej lub przegranej.",
-        ),
-    ),
-)
-
 
 class InstructionsScreen:
-    def __init__(self, screen: pygame.Surface) -> None:
-        self.back_button = Button("WRÓĆ DO MENU", (440, 618, 400, 62), screen.get_size())
+    def __init__(self, screen: pygame.Surface, localizer: Localizer | None = None) -> None:
+        self.localizer = localizer or Localizer()
+        self.back_button = Button("", (440, 618, 400, 62), screen.get_size())
         self.resize(screen)
+        self.set_language()
         self.reset_interaction()
 
     def resize(self, screen: pygame.Surface) -> None:
@@ -62,6 +28,9 @@ class InstructionsScreen:
         self._hint_font = pygame.font.Font(None, max(1, round(24 * scale)))
 
         self.back_button.resize(screen.get_size())
+
+    def set_language(self) -> None:
+        self.back_button.label = self.localizer.text("instructions.back")
 
     def reset_interaction(self) -> None:
         self.back_button.reset_interaction()
@@ -88,11 +57,13 @@ class InstructionsScreen:
         layout = ScreenLayout(self.screen.get_size())
         scale = layout.ui_scale
 
-        title = self._title_font.render("INSTRUKCJA MISJI", True, ACCENT_COLOR)
+        title = self._title_font.render(
+            self.localizer.text("instructions.title"), True, ACCENT_COLOR
+        )
         title_rect = title.get_rect(center=(self.screen.get_width() // 2, round(95 * scale)))
         self.screen.blit(title, title_rect)
 
-        for column_index, column in enumerate(_INSTRUCTIONS):
+        for column_index, column in enumerate(self.localizer.instructions()):
             x = 105 if column_index == 0 else 665
             panel = pygame.Rect(layout.scale_ui_rect((x, 157, 510, 426)))
             pygame.draw.rect(self.screen, (21, 41, 59), panel, border_radius=12)
@@ -113,7 +84,7 @@ class InstructionsScreen:
                 )
 
         self.back_button.draw(self.screen)
-        hint = self._hint_font.render("ESC - powrót", True, MUTED_COLOR)
+        hint = self._hint_font.render(self.localizer.text("instructions.hint"), True, MUTED_COLOR)
         self.screen.blit(
             hint,
             hint.get_rect(center=(self.screen.get_width() // 2, round(700 * scale))),

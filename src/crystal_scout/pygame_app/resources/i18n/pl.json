@@ -1,0 +1,93 @@
+{
+  "brand": {
+    "title": "CRYSTAL SCOUT",
+    "subtitle": "Kryształowy Zwiadowca"
+  },
+  "splash": {
+    "skip": "Dowolny klawisz lub kliknięcie - pomiń"
+  },
+  "menu": {
+    "start": "NOWA GRA",
+    "instructions": "INSTRUKCJA",
+    "settings": "USTAWIENIA",
+    "quit": "WYJŚCIE",
+    "hint": "STRZAŁKI / ENTER / MYSZ"
+  },
+  "instructions": {
+    "title": "INSTRUKCJA MISJI",
+    "back": "WRÓĆ DO MENU",
+    "hint": "ESC - powrót",
+    "sections": [
+      [
+        [
+          "CEL MISJI",
+          "Zbierz wszystkie kryształy w komnacie.",
+          "Następnie przejdź przez otwartą bramę."
+        ],
+        [
+          "STEROWANIE",
+          "WASD lub strzałki - poruszanie postacią.",
+          "Unikaj ścian i patrolujących dronów."
+        ],
+        [
+          "KRYSZTAŁY",
+          "Każdy kryształ daje 10 punktów.",
+          "Komplet kryształów otwiera bramę."
+        ]
+      ],
+      [
+        [
+          "CZAS I ENERGIA",
+          "Każda komnata ma własny limit czasu.",
+          "Brak czasu lub energii oznacza przegraną."
+        ],
+        [
+          "DRONY",
+          "Dotknięcie drona zabiera 1 energię.",
+          "Po trafieniu masz krótką odporność."
+        ],
+        [
+          "KOLEJNE KROKI",
+          "Enter - kolejna komnata po ukończeniu.",
+          "R - nowa gra po wygranej lub przegranej."
+        ]
+      ]
+    ]
+  },
+  "pause": {
+    "title": "PAUZA",
+    "description": "Rozgrywka została zatrzymana",
+    "resume": "WZNÓW GRĘ",
+    "settings": "USTAWIENIA",
+    "menu": "MENU GŁÓWNE",
+    "hint": "ESC / P - wznów grę"
+  },
+  "settings": {
+    "title": "USTAWIENIA",
+    "resolution": "Rozdzielczość",
+    "display_mode": "Tryb ekranu",
+    "fullscreen": "Pełny ekran",
+    "music": "Muzyka",
+    "sfx": "Efekty",
+    "language": "Język",
+    "back": "WRÓĆ",
+    "hint": "STRZAŁKI / ENTER / MYSZ · ESC - powrót",
+    "save_failed": "Nie udało się zapisać ustawień",
+    "display_unavailable": "Ten tryb ekranu jest niedostępny"
+  },
+  "hud": {
+    "status": "{level} ({number}/{count})   Kryształy: {collected}/{total}   Punkty: {score}   Czas: {time} s   Energia: {energy}"
+  },
+  "result": {
+    "complete": "Komnata ukończona! Enter - następna",
+    "won": "Wygrana! R - nowa gra",
+    "no_energy": "Brak energii. R - nowa gra",
+    "time_expired": "Czas minął. R - nowa gra",
+    "lost": "Przegrana. R - nowa gra"
+  },
+  "levels": {
+    "Sektor wydobywczy": "Sektor wydobywczy",
+    "Stacja zasilania": "Stacja zasilania",
+    "Rdzen stacji": "Rdzeń stacji"
+  }
+}

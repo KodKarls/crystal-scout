@@ -187,5 +187,126 @@ def test_failed_display_mode_keeps_previous_configuration(
     # Assert
     assert game.display_settings == original
     assert game.settings_screen.display_settings == original
-    assert "niedostępny" in game.settings_screen.message
+    assert game.settings_screen.message == game.localizer.text("settings.display_unavailable")
     assert game.renderer.screen is game.screen
+
+
+def test_language_flags_change_all_screens_immediately_and_are_saved(tmp_path: Path) -> None:
+    # Arrange
+    settings_path = tmp_path / "settings.json"
+    PreferencesStore(settings_path).save(Preferences(language="pl"))
+    game = Game(settings_path=settings_path)
+    pygame.event.clear()
+    open_settings_from_menu(game)
+    selector = game.settings_screen.language_selector
+    initial_language = selector.language
+    right_flag = selector._tiles()[1].center
+
+    # Act
+    click(game, right_flag)
+    saved_language = PreferencesStore(settings_path).load().language
+    current_screen = game.screen_manager.current
+    selected_language = game.preferences.language
+    localizer_language = game.localizer.language
+    settings_back_label = game.settings_screen.back_button.label
+    menu_start_label = game.main_menu_screen.start_button.label
+    instructions_back_label = game.instructions_screen.back_button.label
+    pause_resume_label = game.pause_screen.resume_button.label
+    same_renderer_localizer = game.renderer.localizer is game.localizer
+    same_hud_localizer = game.renderer.hud.localizer is game.localizer
+    game.shutdown()
+
+    next_game = Game(settings_path=settings_path)
+    reloaded_language = next_game.localizer.language
+    reloaded_flag = next_game.settings_screen.language_selector.language
+    next_game.shutdown()
+
+    # Assert
+    assert initial_language == "pl"
+    assert current_screen is ScreenId.SETTINGS
+    assert selected_language == "en"
+    assert localizer_language == "en"
+    assert settings_back_label == "BACK"
+    assert menu_start_label == "NEW GAME"
+    assert instructions_back_label == "BACK TO MENU"
+    assert pause_resume_label == "RESUME"
+    assert same_renderer_localizer
+    assert same_hud_localizer
+    assert saved_language == "en"
+    assert reloaded_language == "en"
+    assert reloaded_flag == "en"
+
+
+def test_language_switch_while_paused_keeps_campaign_and_audio_state(tmp_path: Path) -> None:
+    # Arrange
+    settings_path = tmp_path / "settings.json"
+    PreferencesStore(settings_path).save(Preferences(language="pl"))
+    game = Game(settings_path=settings_path)
+    pygame.event.clear()
+    press(game, pygame.K_SPACE)
+    press(game, pygame.K_RETURN)
+    game.update(0.2, PlayerInput())
+    press(game, pygame.K_p)
+    click(game, game.pause_screen.settings_button.rect.center)
+    state_before = game.state
+    snapshot = (
+        game.state.score,
+        game.state.time_left,
+        game.state.player.energy,
+        game._animation_time,
+        game.campaign.level_index,
+    )
+    english_flag = game.settings_screen.language_selector._tiles()[1].center
+
+    # Act
+    click(game, english_flag)
+    game.update(5.0, PlayerInput(1, 0))
+    press(game, pygame.K_ESCAPE)
+    state_after = game.state
+    after = (
+        game.state.score,
+        game.state.time_left,
+        game.state.player.energy,
+        game._animation_time,
+        game.campaign.level_index,
+    )
+    current_screen = game.screen_manager.current
+    resume_label = game.pause_screen.resume_button.label
+    music_paused = game.audio._music_paused
+    game.shutdown()
+
+    # Assert
+    assert state_after is state_before
+    assert after == snapshot
+    assert current_screen is ScreenId.PAUSED
+    assert resume_label == "RESUME"
+    assert music_paused
+
+
+def test_language_flags_support_keyboard_and_resize() -> None:
+    # Arrange
+    pygame.init()
+    settings = SettingsScreen(pygame.Surface((1280, 720)), Preferences(), ((1280, 720),))
+    initial_language = settings.language_selector.language
+
+    # Act
+    for _ in range(4):
+        settings.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN))
+
+    polish_action = settings.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_LEFT))
+    polish_language = settings.language_selector.language
+
+    english_action = settings.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT))
+    english_language = settings.language_selector.language
+
+    settings.resize(pygame.Surface((1920, 1080)))
+    settings.draw()
+    resized_dimensions = settings.language_selector.rect.size
+
+    # Assert
+    assert initial_language == "en"
+    assert polish_action is SettingsAction.LANGUAGE
+    assert polish_language == "pl"
+    assert english_action is SettingsAction.LANGUAGE
+    assert english_language == "en"
+    assert resized_dimensions == (675, 96)

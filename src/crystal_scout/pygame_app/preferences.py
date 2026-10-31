@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from crystal_scout.pygame_app.display import DisplaySettings
+from crystal_scout.pygame_app.localization import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES
 
 LOGGER = logging.getLogger(__name__)
 
@@ -18,8 +19,11 @@ class Preferences:
     display: DisplaySettings = field(default_factory=DisplaySettings)
     music_volume: float = 1.0
     sfx_volume: float = 1.0
+    language: str = DEFAULT_LANGUAGE
 
     def __post_init__(self) -> None:
+        if self.language not in SUPPORTED_LANGUAGES:
+            raise ValueError("language must be one of the supported languages")
         for name, value in (("music_volume", self.music_volume), ("sfx_volume", self.sfx_volume)):
             if (
                 isinstance(value, bool)
@@ -64,6 +68,7 @@ class PreferencesStore:
             fullscreen = data["fullscreen"]
             music = data["music_volume"]
             sfx = data["sfx_volume"]
+            language = data.get("language", DEFAULT_LANGUAGE)
             if (
                 not all(isinstance(x, int) and not isinstance(x, bool) for x in (width, height))
                 or not isinstance(fullscreen, bool)
@@ -77,6 +82,7 @@ class PreferencesStore:
                 display=DisplaySettings((width, height), fullscreen),
                 music_volume=float(music),
                 sfx_volume=float(sfx),
+                language=language,
             )
         except (KeyError, TypeError, ValueError) as error:
             LOGGER.warning("Invalid preferences %s: %s", self.path, error)
@@ -90,6 +96,7 @@ class PreferencesStore:
             "fullscreen": preferences.display.fullscreen,
             "music_volume": preferences.music_volume,
             "sfx_volume": preferences.sfx_volume,
+            "language": preferences.language,
         }
 
         temporary = self.path.with_name(self.path.name + ".tmp")

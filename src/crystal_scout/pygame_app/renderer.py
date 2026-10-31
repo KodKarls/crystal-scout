@@ -10,6 +10,7 @@ from crystal_scout.pygame_app.config import (
     RESULT_FONT_SIZE,
 )
 from crystal_scout.pygame_app.hud import Hud
+from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
 from crystal_scout.pygame_app.theme import (
     BACKGROUND_COLOR,
@@ -21,10 +22,11 @@ from crystal_scout.pygame_app.viewport import WorldViewport
 
 
 class Renderer:
-    def __init__(self, screen: pygame.Surface) -> None:
+    def __init__(self, screen: pygame.Surface, localizer: Localizer | None = None) -> None:
+        self.localizer = localizer or Localizer()
         self.screen = screen
         self.assets = Assets()
-        self.hud = Hud()
+        self.hud = Hud(self.localizer)
         self.layout = ScreenLayout(screen.get_size())
         self.viewport = WorldViewport(self.layout.world_rect)
         self._result_font_size = RESULT_FONT_SIZE
@@ -148,15 +150,15 @@ class Renderer:
         pygame.draw.rect(self.screen, RESULT_PANEL_COLOR, panel, border_radius=12)
 
         if state.status is GameStatus.LEVEL_COMPLETE:
-            message = "Komnata ukończona! Enter - następna"
+            message = self.localizer.text("result.complete")
         elif state.status is GameStatus.WON:
-            message = "Wygrana! R - nowa gra"
+            message = self.localizer.text("result.won")
         elif state.loss_reason is LossReason.ENERGY_DEPLETED:
-            message = "Brak energii. R - nowa gra"
+            message = self.localizer.text("result.no_energy")
         elif state.loss_reason is LossReason.TIME_EXPIRED:
-            message = "Czas minął. R - nowa gra"
+            message = self.localizer.text("result.time_expired")
         else:
-            message = "Przegrana. R - nowa gra"
+            message = self.localizer.text("result.lost")
 
         font_size = max(1, round(RESULT_FONT_SIZE * self.layout.ui_scale))
         if font_size != self._result_font_size:
