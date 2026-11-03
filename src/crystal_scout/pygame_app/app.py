@@ -10,6 +10,7 @@ from crystal_scout.gameplay.model import GameState, GameStatus
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.audio import MENU_MUSIC_TRACK, MUSIC_TRACKS, AudioManager
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
+from crystal_scout.pygame_app.cursor import MouseCursor
 from crystal_scout.pygame_app.display import DisplaySettings, available_resolutions
 from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.pygame_app.instructions import InstructionsScreen
@@ -78,11 +79,23 @@ class Game:
         self.audio.set_music_volume(self.preferences.music_volume)
         self.audio.set_sfx_volume(self.preferences.sfx_volume)
 
+        self.cursor = MouseCursor()
+        self._sync_mouse_cursor()
+
     @property
     def state(self) -> GameState:
         """Expose the current campaign state without duplicating its ownership."""
 
         return self.campaign.state
+
+    def _sync_mouse_cursor(self) -> None:
+        """Hide the pointer only while the player can actively play."""
+
+        playing = (
+            self.screen_manager.current is ScreenId.GAMEPLAY
+            and self.state.status is GameStatus.PLAYING
+        )
+        self.cursor.set_visible(not playing)
 
     def start_new_game(self) -> None:
         self.campaign.restart()
@@ -127,6 +140,8 @@ class Game:
         self.instructions_screen.resize(screen)
         self.pause_screen.resize(screen)
         self.settings_screen.resize(screen)
+        self.cursor.refresh()
+        self._sync_mouse_cursor()
 
     def _apply_display_settings(self, settings: DisplaySettings) -> None:
         if settings == self.display_settings:
@@ -280,6 +295,8 @@ class Game:
             elif event.type == pygame.KEYDOWN:
                 self._handle_keydown(event.key)
 
+        self._sync_mouse_cursor()
+
     def update(self, dt: float, player_input: PlayerInput) -> None:
         screen = self.screen_manager.current
 
@@ -318,6 +335,7 @@ class Game:
                 self.audio.play_sound(end_sound)
 
     def draw(self) -> None:
+        self._sync_mouse_cursor()
         screen = self.screen_manager.current
 
         if screen is ScreenId.SPLASH:
@@ -341,13 +359,21 @@ class Game:
         else:
             raise RuntimeError(f"Screen {screen} is not implemented yet")
 
+    def _restore_cursor_and_quit(self) -> None:
+        """Restore the mouse cursor and always quit Pygame."""
+
+        try:
+            self.cursor.restore()
+        finally:
+            pygame.quit()
+
     def shutdown(self) -> None:
-        """Release audio first, and always attempt to release Pygame."""
+        """Release audio and Pygame resources."""
 
         try:
             self.audio.shutdown()
         finally:
-            pygame.quit()
+            self._restore_cursor_and_quit()
 
     def run(self) -> None:
         try:
