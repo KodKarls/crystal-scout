@@ -12,25 +12,7 @@ from crystal_scout.pygame_app.pause import PauseScreen
 from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.pygame_app.screens import ScreenId, ScreenManager
 from crystal_scout.pygame_app.splash import SplashScreen
-
-
-@pytest.fixture
-def game() -> Game:
-    instance = Game()
-    pygame.event.clear()
-    return instance
-
-
-def press_key(game: Game, key: int) -> None:
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
-    game.handle_events()
-
-
-def enter_game(game: Game) -> None:
-    press_key(game, pygame.K_SPACE)
-    press_key(game, pygame.K_RETURN)
-
-    assert game.screen_manager.current is ScreenId.GAMEPLAY
+from tests.integration.helpers import enter_game, press_key
 
 
 def test_game_initializes_pygame_display(game: Game) -> None:

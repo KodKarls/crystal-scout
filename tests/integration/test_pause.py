@@ -6,34 +6,13 @@ from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.pause import PauseAction, PauseScreen
 from crystal_scout.pygame_app.screens import ScreenId
-
-
-@pytest.fixture
-def game() -> Game:
-    instance = Game()
-
-    pygame.event.clear()
-    press_key(instance, pygame.K_SPACE)
-    press_key(instance, pygame.K_RETURN)
-    assert instance.screen_manager.current is ScreenId.GAMEPLAY
-
-    return instance
-
-
-def press_key(game: Game, key: int) -> None:
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
-    game.handle_events()
-
-
-def click(game: Game, position: tuple[int, int]) -> None:
-    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position))
-    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=position))
-    game.handle_events()
+from tests.integration.helpers import click, press_key
 
 
 @pytest.mark.parametrize("key", [pygame.K_ESCAPE, pygame.K_p])
-def test_pause_and_resume_keep_the_same_state(game: Game, key: int) -> None:
+def test_pause_and_resume_keep_the_same_state(gameplay_game: Game, key: int) -> None:
     # Arrange
+    game = gameplay_game
     previous_campaign = game.campaign
     previous_state = game.state
     previous_simulation = game.campaign.simulation
@@ -54,9 +33,10 @@ def test_pause_and_resume_keep_the_same_state(game: Game, key: int) -> None:
 
 
 def test_pausing_freezes_simulation_and_all_entity_timers(
-    game: Game, monkeypatch: pytest.MonkeyPatch
+    gameplay_game: Game, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
+    game = gameplay_game
     state = game.state
     state.player.invulnerability_time_left = 0.8
     game.update(0.1, PlayerInput())
@@ -80,9 +60,10 @@ def test_pausing_freezes_simulation_and_all_entity_timers(
 
 
 def test_paused_world_uses_frozen_animation_time(
-    game: Game, monkeypatch: pytest.MonkeyPatch
+    gameplay_game: Game, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
+    game = gameplay_game
     times: list[float | None] = []
 
     def capture_render(*_args: object, **kwargs: object) -> None:
@@ -106,8 +87,9 @@ def test_paused_world_uses_frozen_animation_time(
     assert times == pytest.approx([0.25, 0.25, 0.5])
 
 
-def test_pause_overlay_darkens_gameplay(game: Game) -> None:
+def test_pause_overlay_darkens_gameplay(gameplay_game: Game) -> None:
     # Arrange
+    game = gameplay_game
     game.draw()
     point = (24, 110)
     before = game.screen.get_at(point)[:3]
@@ -122,8 +104,9 @@ def test_pause_overlay_darkens_gameplay(game: Game) -> None:
     assert sum(after) < sum(before)
 
 
-def test_mouse_buttons_resume_or_return_to_menu(game: Game) -> None:
+def test_mouse_buttons_resume_or_return_to_menu(gameplay_game: Game) -> None:
     # Arrange
+    game = gameplay_game
     state = game.state
     press_key(game, pygame.K_ESCAPE)
 
@@ -139,8 +122,9 @@ def test_mouse_buttons_resume_or_return_to_menu(game: Game) -> None:
     assert game.state is state
 
 
-def test_settings_button_opens_settings_and_returns_to_pause(game: Game) -> None:
+def test_settings_button_opens_settings_and_returns_to_pause(gameplay_game: Game) -> None:
     # Arrange
+    game = gameplay_game
     state = game.state
     press_key(game, pygame.K_ESCAPE)
 
@@ -156,8 +140,9 @@ def test_settings_button_opens_settings_and_returns_to_pause(game: Game) -> None
     assert game.state is state
 
 
-def test_pause_keyboard_can_focus_settings_and_menu(game: Game) -> None:
+def test_pause_keyboard_can_focus_settings_and_menu(gameplay_game: Game) -> None:
     # Arrange
+    game = gameplay_game
     press_key(game, pygame.K_ESCAPE)
 
     # Act
@@ -176,8 +161,9 @@ def test_pause_keyboard_can_focus_settings_and_menu(game: Game) -> None:
     assert game.screen_manager.current is ScreenId.MENU
 
 
-def test_queued_input_does_not_apply_to_resumed_game(game: Game) -> None:
+def test_queued_input_does_not_apply_to_resumed_game(gameplay_game: Game) -> None:
     # Arrange
+    game = gameplay_game
     press_key(game, pygame.K_p)
     pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p))
     pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p))
@@ -189,8 +175,9 @@ def test_queued_input_does_not_apply_to_resumed_game(game: Game) -> None:
     assert game.screen_manager.current is ScreenId.GAMEPLAY
 
 
-def test_terminal_status_does_not_open_pause(game: Game) -> None:
+def test_terminal_status_does_not_open_pause(gameplay_game: Game) -> None:
     # Arrange
+    game = gameplay_game
     game.state.status = GameStatus.WON
 
     # Act

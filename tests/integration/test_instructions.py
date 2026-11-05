@@ -6,18 +6,7 @@ from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.instructions import InstructionsScreen
 from crystal_scout.pygame_app.menu import MainMenuScreen, MenuAction
 from crystal_scout.pygame_app.screens import ScreenId
-
-
-@pytest.fixture
-def game() -> Game:
-    instance = Game()
-    pygame.event.clear()
-    return instance
-
-
-def press_key(game: Game, key: int) -> None:
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
-    game.handle_events()
+from tests.integration.helpers import click, press_key
 
 
 def open_instructions(game: Game) -> None:
@@ -60,11 +49,9 @@ def test_instructions_mouse_returns_to_menu(game: Game) -> None:
     # Arrange
     open_instructions(game)
     pos = game.instructions_screen.back_button.rect.center
-    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
-    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
 
     # Act
-    game.handle_events()
+    click(game, pos)
 
     # Assert
     assert game.screen_manager.current is ScreenId.MENU

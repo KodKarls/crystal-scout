@@ -1,8 +1,16 @@
+"""Shared fixtures for Pygame integration tests."""
+
 import os
 from collections.abc import Iterator
 from pathlib import Path
 
+import pygame
 import pytest
+
+import crystal_scout.pygame_app.app as app_module
+from crystal_scout.pygame_app.app import Game
+from tests.integration.fakes import FakeAudio
+from tests.integration.helpers import enter_game
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -16,6 +24,66 @@ def cleanup_pygame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[
 
     yield
 
-    import pygame
-
     pygame.quit()
+
+
+@pytest.fixture
+def game() -> Iterator[Game]:
+    # Arrange: create the application at the splash screen.
+    instance = Game()
+    pygame.event.clear()
+
+    yield instance
+
+    # Cleanup: some tests explicitly stop the application before fixture teardown.
+    if pygame.get_init():
+        instance.shutdown()
+
+
+@pytest.fixture
+def gameplay_game(game: Game) -> Game:
+    # Arrange: pause scenarios start with an active campaign.
+    enter_game(game)
+
+    return game
+
+
+@pytest.fixture
+def surface() -> pygame.Surface:
+    # Arrange: share a standard test surface between UI component tests.
+    pygame.init()
+
+    return pygame.Surface((1280, 720))
+
+
+@pytest.fixture
+def fake_audio(monkeypatch: pytest.MonkeyPatch) -> FakeAudio:
+    # Arrange: replace the audio backend before constructing Game.
+    audio = FakeAudio()
+
+    monkeypatch.setattr(app_module, "AudioManager", lambda: audio)
+
+    return audio
+
+
+@pytest.fixture
+def game_with_audio(fake_audio: FakeAudio) -> Iterator[tuple[Game, FakeAudio]]:
+    # Arrange: preserve calls made when navigating away from the splash screen.
+    instance = Game()
+    pygame.event.clear()
+
+    yield instance, fake_audio
+
+    if pygame.get_init():
+        instance.shutdown()
+
+
+@pytest.fixture
+def game_audio(game_with_audio: tuple[Game, FakeAudio]) -> tuple[Game, FakeAudio]:
+    # Arrange: enter gameplay, then discard startup audio calls.
+    instance, audio = game_with_audio
+
+    enter_game(instance)
+    audio.calls.clear()
+
+    return instance, audio

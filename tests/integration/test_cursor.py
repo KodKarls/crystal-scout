@@ -1,5 +1,3 @@
-from collections.abc import Generator
-
 import pygame
 import pytest
 
@@ -13,28 +11,7 @@ from crystal_scout.pygame_app.cursor import (
 )
 from crystal_scout.pygame_app.pause import PauseAction
 from crystal_scout.pygame_app.screens import ScreenId
-
-
-@pytest.fixture
-def game() -> Generator[Game, None, None]:
-    # Arrange
-    instance = Game()
-    pygame.event.clear()
-
-    yield instance
-
-    # Cleanup
-    instance.shutdown()
-
-
-def press_key(game: Game, key: int) -> None:
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
-    game.handle_events()
-
-
-def enter_game(game: Game) -> None:
-    press_key(game, pygame.K_SPACE)
-    press_key(game, pygame.K_RETURN)
+from tests.integration.helpers import enter_game, press_key
 
 
 def test_crystal_cursor_is_transparent_and_has_visible_tip() -> None:

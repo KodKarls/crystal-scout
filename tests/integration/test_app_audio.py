@@ -1,67 +1,12 @@
-from dataclasses import dataclass, field
-
 import pygame
 import pytest
 
-import crystal_scout.pygame_app.app as app_module
 from crystal_scout.gameplay.model import GameStatus
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.screens import ScreenId
-
-
-@dataclass
-class FakeAudio:
-    calls: list[str] = field(default_factory=list)
-
-    def set_music_volume(self, volume: float) -> None:
-        self.music_volume = volume
-
-    def set_sfx_volume(self, volume: float) -> None:
-        self.sfx_volume = volume
-
-    def play_sound(self, name: str) -> None:
-        self.calls.append(name)
-
-    def start_music(self, track: str) -> None:
-        self.calls.append(f"start_music:{track}")
-
-    def stop_music(self) -> None:
-        self.calls.append("stop_music")
-
-    def pause_music(self) -> None:
-        self.calls.append("pause_music")
-
-    def resume_music(self) -> None:
-        self.calls.append("resume_music")
-
-    def shutdown(self) -> None:
-        self.calls.append("shutdown")
-
-
-def press_key(game: Game, key: int) -> None:
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
-    game.handle_events()
-
-
-def enter_game(game: Game) -> None:
-    press_key(game, pygame.K_SPACE)
-    press_key(game, pygame.K_RETURN)
-
-    assert game.screen_manager.current is ScreenId.GAMEPLAY
-
-
-@pytest.fixture
-def game_audio(monkeypatch: pytest.MonkeyPatch) -> tuple[Game, FakeAudio]:
-    fake = FakeAudio()
-    monkeypatch.setattr(app_module, "AudioManager", lambda: fake)
-
-    game = Game()
-    pygame.event.clear()
-    enter_game(game)
-    fake.calls.clear()
-
-    return game, fake
+from tests.integration.fakes import FakeAudio
+from tests.integration.helpers import press_key
 
 
 def test_crystal_sound_fires_only_when_score_increases(
@@ -190,10 +135,9 @@ def test_game_shuts_down_audio_even_when_update_fails(
     assert pygame.get_init() is False
 
 
-def test_menu_music_starts_on_entry_before_level_music(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_menu_music_starts_on_entry_before_level_music(fake_audio: FakeAudio) -> None:
     # Arrange
-    fake = FakeAudio()
-    monkeypatch.setattr(app_module, "AudioManager", lambda: fake)
+    fake = fake_audio
 
     # Act
     game = Game()

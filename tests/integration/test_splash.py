@@ -6,13 +6,6 @@ from crystal_scout.pygame_app.splash import SplashScreen
 from crystal_scout.pygame_app.theme import BACKGROUND_COLOR
 
 
-@pytest.fixture
-def surface() -> pygame.Surface:
-    pygame.init()
-
-    return pygame.Surface((1280, 720))
-
-
 def test_splash_finishes_after_duration(surface: pygame.Surface) -> None:
     # Arrange
     splash = SplashScreen(surface, duration=3.0)

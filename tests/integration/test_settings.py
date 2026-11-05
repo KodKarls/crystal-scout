@@ -9,21 +9,11 @@ from crystal_scout.pygame_app.display import DisplaySettings
 from crystal_scout.pygame_app.preferences import Preferences, PreferencesStore
 from crystal_scout.pygame_app.screens import ScreenId
 from crystal_scout.pygame_app.settings import SettingsAction, SettingsScreen
-
-
-def press(game: Game, key: int) -> None:
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
-    game.handle_events()
-
-
-def click(game: Game, position: tuple[int, int]) -> None:
-    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position))
-    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=position))
-    game.handle_events()
+from tests.integration.helpers import click, press_key
 
 
 def open_settings_from_menu(game: Game) -> None:
-    press(game, pygame.K_SPACE)
+    press_key(game, pygame.K_SPACE)
     click(game, game.main_menu_screen.settings_button.rect.center)
 
 
@@ -82,7 +72,7 @@ def test_settings_menu_changes_volume_and_persists(tmp_path: Path) -> None:
     applied_sfx = game.audio.sfx_volume
     saved_preferences = PreferencesStore(settings_path).load()
 
-    press(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_ESCAPE)
     return_screen = game.screen_manager.current
     game.shutdown()
 
@@ -106,25 +96,25 @@ def test_settings_from_pause_never_advance_simulation(tmp_path: Path) -> None:
     # Arrange
     game = Game(settings_path=tmp_path / "settings.json")
     pygame.event.clear()
-    press(game, pygame.K_SPACE)
-    press(game, pygame.K_RETURN)
+    press_key(game, pygame.K_SPACE)
+    press_key(game, pygame.K_RETURN)
     game.update(0.2, PlayerInput())
     time_before = game.state.time_left
     animation_before = game._animation_time
     original_state = game.state
 
     # Act
-    press(game, pygame.K_p)
+    press_key(game, pygame.K_p)
     click(game, game.pause_screen.settings_button.rect.center)
     opened_screen = game.screen_manager.current
     game.update(20.0, PlayerInput(1, 0))
-    press(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_ESCAPE)
     paused_screen = game.screen_manager.current
     time_after = game.state.time_left
     animation_after = game._animation_time
     same_state = game.state is original_state
     music_paused = game.audio._music_paused
-    press(game, pygame.K_p)
+    press_key(game, pygame.K_p)
     resumed_screen = game.screen_manager.current
     music_resumed = not game.audio._music_paused
 
@@ -243,10 +233,10 @@ def test_language_switch_while_paused_keeps_campaign_and_audio_state(tmp_path: P
     PreferencesStore(settings_path).save(Preferences(language="pl"))
     game = Game(settings_path=settings_path)
     pygame.event.clear()
-    press(game, pygame.K_SPACE)
-    press(game, pygame.K_RETURN)
+    press_key(game, pygame.K_SPACE)
+    press_key(game, pygame.K_RETURN)
     game.update(0.2, PlayerInput())
-    press(game, pygame.K_p)
+    press_key(game, pygame.K_p)
     click(game, game.pause_screen.settings_button.rect.center)
     state_before = game.state
     snapshot = (
@@ -261,7 +251,7 @@ def test_language_switch_while_paused_keeps_campaign_and_audio_state(tmp_path: P
     # Act
     click(game, english_flag)
     game.update(5.0, PlayerInput(1, 0))
-    press(game, pygame.K_ESCAPE)
+    press_key(game, pygame.K_ESCAPE)
     state_after = game.state
     after = (
         game.state.score,

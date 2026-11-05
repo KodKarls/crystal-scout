@@ -6,13 +6,6 @@ import pytest
 from crystal_scout.pygame_app.widgets import Button, Checkbox, OptionSelector, Slider
 
 
-@pytest.fixture
-def surface() -> pygame.Surface:
-    pygame.init()
-
-    return pygame.Surface((1280, 720))
-
-
 def mouse_event(event_type: int, pos: tuple[int, int]) -> pygame.event.Event:
     return pygame.event.Event(event_type, button=1, pos=pos)
 
