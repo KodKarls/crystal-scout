@@ -1,19 +1,24 @@
 """Shared fixtures for Pygame integration tests."""
 
+# SDL drivers must be configured before importing pygame.
+
 import os
 from collections.abc import Iterator
 from pathlib import Path
+
+# Select headless SDL backends before importing Pygame or application modules.
+# Explicit assignment avoids inheriting a machine-dependent audio/video driver.
+os.environ["SDL_VIDEODRIVER"] = "dummy"
+os.environ["SDL_AUDIODRIVER"] = "dummy"
 
 import pygame
 import pytest
 
 import crystal_scout.pygame_app.app as app_module
 from crystal_scout.pygame_app.app import Game
+from crystal_scout.pygame_app.audio import AudioManager
 from tests.integration.fakes import FakeAudio
 from tests.integration.helpers import enter_game
-
-os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 
 @pytest.fixture(autouse=True)
@@ -28,8 +33,10 @@ def cleanup_pygame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[
 
 
 @pytest.fixture
-def game() -> Iterator[Game]:
-    # Arrange: create the application at the splash screen.
+def game(fake_audio: FakeAudio) -> Iterator[Game]:
+    # Create the application at the splash screen.
+    # Depending on fake_audio ensures that AudioManager is patched
+    # before Game is constructed.
     instance = Game()
     pygame.event.clear()
 
@@ -87,3 +94,15 @@ def game_audio(game_with_audio: tuple[Game, FakeAudio]) -> tuple[Game, FakeAudio
     audio.calls.clear()
 
     return instance, audio
+
+
+@pytest.fixture
+def real_audio() -> Iterator[AudioManager]:
+    """Exercise real SDL_mixer, always stopping it before pygame.quit()."""
+
+    pygame.init()
+    audio = AudioManager()
+    try:
+        yield audio
+    finally:
+        audio.shutdown()

@@ -54,6 +54,7 @@ def test_settings_keyboard_controls_update_values_and_resize() -> None:
     assert back_action is SettingsAction.BACK
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_settings_menu_changes_volume_and_persists(tmp_path: Path) -> None:
     # Arrange
     settings_path = tmp_path / "settings.json"
@@ -92,6 +93,7 @@ def test_settings_menu_changes_volume_and_persists(tmp_path: Path) -> None:
     assert loaded_preferences.sfx_volume == pytest.approx(0.0)
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_settings_from_pause_never_advance_simulation(tmp_path: Path) -> None:
     # Arrange
     game = Game(settings_path=tmp_path / "settings.json")
@@ -129,6 +131,7 @@ def test_settings_from_pause_never_advance_simulation(tmp_path: Path) -> None:
     assert music_resumed
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_resolution_change_rebinds_all_viewports(tmp_path: Path) -> None:
     # Arrange
     settings_path = tmp_path / "settings.json"
@@ -154,6 +157,7 @@ def test_resolution_change_rebinds_all_viewports(tmp_path: Path) -> None:
     assert saved_mode == new_mode
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_failed_display_mode_keeps_previous_configuration(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -181,6 +185,7 @@ def test_failed_display_mode_keeps_previous_configuration(
     assert game.renderer.screen is game.screen
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_language_flags_change_all_screens_immediately_and_are_saved(tmp_path: Path) -> None:
     # Arrange
     settings_path = tmp_path / "settings.json"
@@ -227,6 +232,7 @@ def test_language_flags_change_all_screens_immediately_and_are_saved(tmp_path: P
     assert reloaded_flag == "en"
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_language_switch_while_paused_keeps_campaign_and_audio_state(tmp_path: Path) -> None:
     # Arrange
     settings_path = tmp_path / "settings.json"

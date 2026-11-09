@@ -134,6 +134,12 @@ class AudioManager:
 
     def shutdown(self) -> None:
         if self._enabled:
-            self.stop_music()
-            pygame.mixer.quit()
-            self._enabled = False
+            try:
+                self.stop_music()
+                # Effects use separate mixer channels; stop them explicitly.
+                pygame.mixer.stop()
+                # Release the streamed OGG and its file resources before quitting SDL_mixer.
+                pygame.mixer.music.unload()
+            finally:
+                pygame.mixer.quit()
+                self._enabled = False

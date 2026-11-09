@@ -24,10 +24,9 @@ def test_audio_assets_are_present_in_package() -> None:
         assert resources.joinpath("sounds", f"{name}.wav").read_bytes().startswith(b"RIFF")
 
 
-def test_sound_effects_are_loaded_once_and_reused() -> None:
+def test_sound_effects_are_loaded_once_and_reused(real_audio: AudioManager) -> None:
     # Arrange
-    pygame.init()
-    audio = AudioManager()
+    audio = real_audio
     cached = audio._sounds["crystal"]
 
     # Act
@@ -41,10 +40,9 @@ def test_sound_effects_are_loaded_once_and_reused() -> None:
     assert all(effect.get_length() > 0 for effect in audio._sounds.values())
 
 
-def test_music_can_start_pause_resume_and_stop() -> None:
+def test_music_can_start_pause_resume_and_stop(real_audio: AudioManager) -> None:
     # Arrange
-    pygame.init()
-    audio = AudioManager()
+    audio = real_audio
 
     # Act / Assert
     audio.start_music("level_01")
@@ -59,10 +57,9 @@ def test_music_can_start_pause_resume_and_stop() -> None:
     assert audio._music_playing is False
 
 
-def test_audio_shutdown_cleans_up_mixer() -> None:
+def test_audio_shutdown_cleans_up_mixer(real_audio: AudioManager) -> None:
     # Arrange
-    pygame.init()
-    audio = AudioManager()
+    audio = real_audio
     audio.start_music("level_01")
 
     # Act
@@ -124,10 +121,9 @@ def test_missing_resource_is_not_hidden_by_silent_mode(
         AudioManager()
 
 
-def test_music_changes_track_and_reuses_current_track() -> None:
+def test_music_changes_track_and_reuses_current_track(real_audio: AudioManager) -> None:
     # Arrange
-    pygame.init()
-    audio = AudioManager()
+    audio = real_audio
 
     # Act / Assert
     audio.start_music("level_01")
@@ -160,10 +156,9 @@ def test_unknown_music_track_raises_in_silent_mode(
         audio.start_music("missing_track")
 
 
-def test_menu_uses_dedicated_music_file() -> None:
+def test_menu_uses_dedicated_music_file(real_audio: AudioManager) -> None:
     # Arrange
-    pygame.init()
-    audio = AudioManager()
+    audio = real_audio
     resources = files("crystal_scout.pygame_app").joinpath("resources", "audio", "music")
     expected_data = resources.joinpath("menu.ogg").read_bytes()
 

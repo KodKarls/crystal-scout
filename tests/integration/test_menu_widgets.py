@@ -55,6 +55,7 @@ def test_menu_reset_restores_first_button_focus(menu: MainMenuScreen) -> None:
     assert not menu.quit_button.pressed
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_game_receives_mouse_start_action() -> None:
     # Arrange
     game = Game()
@@ -73,6 +74,7 @@ def test_game_receives_mouse_start_action() -> None:
     assert game.campaign.level_index == 0
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_game_receives_mouse_quit_action() -> None:
     # Arrange
     game = Game()

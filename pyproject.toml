@@ -59,6 +59,7 @@ addopts = [
     "--cov-report=term-missing",
 ]
 testpaths = ["tests"]
+faulthandler_timeout = 30
 
 [tool.coverage.run]
 branch = true

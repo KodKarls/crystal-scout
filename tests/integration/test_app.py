@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pygame
 import pytest
 
@@ -5,6 +7,7 @@ from crystal_scout.gameplay.model import GameState, GameStatus
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.gameplay.simulation import GameplaySimulation
 from crystal_scout.pygame_app.app import Game
+from crystal_scout.pygame_app.audio import AudioManager
 from crystal_scout.pygame_app.config import GAME_TITLE, SPLASH_DURATION_SECONDS
 from crystal_scout.pygame_app.display import DEFAULT_WINDOW_SIZE, DisplaySettings
 from crystal_scout.pygame_app.menu import MainMenuScreen
@@ -30,6 +33,36 @@ def test_game_initializes_pygame_display(game: Game) -> None:
     assert actual_title == GAME_TITLE
 
 
+def test_real_audio_pause_resume_in_full_game(tmp_path: Path) -> None:
+    """Verify the real AudioManager integration with Game."""
+
+    # Arrange
+    instance = Game(settings_path=tmp_path / "settings.json")
+
+    # Act / Assert
+    try:
+        assert isinstance(instance.audio, AudioManager)
+        assert instance.audio.enabled
+
+        # Enter gameplay and start the real music backend.
+        enter_game(instance)
+        assert instance.audio._music_playing is True
+
+        # Pause the game and its music.
+        press_key(instance, pygame.K_p)
+        assert instance.audio._music_paused is True
+
+        # Resume the game and its music.
+        press_key(instance, pygame.K_p)
+        assert instance.audio._music_paused is False
+
+    finally:
+        instance.shutdown()
+
+    assert pygame.mixer.get_init() is None
+
+
+@pytest.mark.usefixtures("fake_audio")
 def test_game_applies_display_settings() -> None:
     # Arrange
     settings = DisplaySettings(window_size=(1600, 900))
@@ -42,6 +75,7 @@ def test_game_applies_display_settings() -> None:
     assert instance.screen.get_size() == settings.window_size
 
 
+@pytest.mark.usefixtures("fake_audio")
 def test_game_applies_fullscreen_display_flag(monkeypatch: pytest.MonkeyPatch) -> None:
     # Arrange
     set_mode_args: dict[str, object] = {}

@@ -6,10 +6,9 @@ import pytest
 from crystal_scout.pygame_app.audio import AudioManager
 
 
-def test_audio_volumes_survive_track_changes() -> None:
+def test_audio_volumes_survive_track_changes(real_audio: AudioManager) -> None:
     # Arrange
-    pygame.init()
-    audio = AudioManager()
+    audio = real_audio
     # SDL_mixer quantizes volume readback to 1/128 increments.
     mixer_step = 1 / 128
 
@@ -31,10 +30,9 @@ def test_audio_volumes_survive_track_changes() -> None:
 
 
 @pytest.mark.parametrize("value", [-0.1, 1.1, math.nan, math.inf])
-def test_invalid_audio_volumes_are_rejected(value: float) -> None:
+def test_invalid_audio_volumes_are_rejected(value: float, real_audio: AudioManager) -> None:
     # Arrange
-    pygame.init()
-    audio = AudioManager()
+    audio = real_audio
 
     # Act
     with pytest.raises(ValueError) as music_error:
