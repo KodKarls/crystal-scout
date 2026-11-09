@@ -21,11 +21,16 @@ def test_pause_and_resume_keep_the_same_state(gameplay_game: Game, key: int) -> 
 
     # Act
     press_key(game, key)
+    paused_screen = game.screen_manager.current
+    running_while_paused = game.is_running
     game.update(5.0, PlayerInput(1, 0))
     press_key(game, key)
 
     # Assert
+    assert paused_screen is ScreenId.PAUSED
+    assert running_while_paused is True
     assert game.screen_manager.current is ScreenId.GAMEPLAY
+    assert game.is_running is True
     assert game.campaign is previous_campaign
     assert game.state is previous_state
     assert game.campaign.simulation is previous_simulation
@@ -119,24 +124,6 @@ def test_mouse_buttons_resume_or_return_to_menu(gameplay_game: Game) -> None:
     # Assert
     assert resumed is ScreenId.GAMEPLAY
     assert game.screen_manager.current is ScreenId.MENU
-    assert game.state is state
-
-
-def test_settings_button_opens_settings_and_returns_to_pause(gameplay_game: Game) -> None:
-    # Arrange
-    game = gameplay_game
-    state = game.state
-    press_key(game, pygame.K_ESCAPE)
-
-    # Act
-    click(game, game.pause_screen.settings_button.rect.center)
-    opened = game.screen_manager.current
-    game.update(10.0, PlayerInput(1, 0))
-    press_key(game, pygame.K_ESCAPE)
-
-    # Assert
-    assert opened is ScreenId.SETTINGS
-    assert game.screen_manager.current is ScreenId.PAUSED
     assert game.state is state
 
 

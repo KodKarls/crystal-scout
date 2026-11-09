@@ -17,7 +17,7 @@ def open_settings_from_menu(game: Game) -> None:
     click(game, game.main_menu_screen.settings_button.rect.center)
 
 
-def test_settings_controls_support_keyboard_and_pointer() -> None:
+def test_settings_keyboard_controls_update_values_and_resize() -> None:
     # Arrange
     pygame.init()
     surface = pygame.Surface((1280, 720))

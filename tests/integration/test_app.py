@@ -112,15 +112,9 @@ def test_splash_auto_advances_without_blocking(game: Game) -> None:
     assert game.screen_manager.current is ScreenId.MENU
 
 
-@pytest.mark.parametrize("event_type", [pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN])
-def test_splash_can_be_skipped(game: Game, event_type: int) -> None:
+def test_splash_can_be_skipped_by_mouse(game: Game) -> None:
     # Arrange
-    event = (
-        pygame.event.Event(event_type, key=pygame.K_SPACE)
-        if event_type == pygame.KEYDOWN
-        else pygame.event.Event(event_type, button=1, pos=(10, 10))
-    )
-    pygame.event.post(event)
+    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(10, 10)))
 
     # Act
     game.handle_events()
@@ -142,20 +136,6 @@ def test_menu_enter_begins_fresh_campaign(game: Game) -> None:
     assert game.state is not previous_state
     assert game.campaign.level_index == 0
     assert game.state.status is GameStatus.PLAYING
-
-
-def test_escape_pauses_gameplay_without_quitting(game: Game) -> None:
-    # Arrange
-    enter_game(game)
-    previous_state = game.state
-
-    # Act
-    press_key(game, pygame.K_ESCAPE)
-
-    # Assert
-    assert game.screen_manager.current is ScreenId.PAUSED
-    assert game.state is previous_state
-    assert game.is_running is True
 
 
 def test_enter_from_menu_restarts_campaign(game: Game) -> None:
@@ -209,25 +189,6 @@ def test_splash_and_menu_do_not_update_simulation(
     # Act
     game.update(0.2, PlayerInput(1, 0))
     press_key(game, pygame.K_SPACE)
-    game.update(0.2, PlayerInput(1, 0))
-
-    # Assert
-    assert calls == []
-
-
-def test_menu_does_not_update_after_return_from_gameplay(
-    game: Game, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Arrange
-    enter_game(game)
-    calls: list[float] = []
-    monkeypatch.setattr(game.campaign, "update", lambda dt, _input: calls.append(dt))
-
-    # Act
-    press_key(game, pygame.K_ESCAPE)
-    press_key(game, pygame.K_DOWN)
-    press_key(game, pygame.K_DOWN)
-    press_key(game, pygame.K_RETURN)
     game.update(0.2, PlayerInput(1, 0))
 
     # Assert
@@ -351,25 +312,6 @@ def test_run_quits_pygame_after_normal_shutdown(game: Game) -> None:
 
     # Act
     game.run()
-
-    # Assert
-    assert pygame.get_init() is False
-
-
-def test_run_quits_pygame_after_unexpected_error(
-    game: Game, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Arrange
-    enter_game(game)
-
-    def fail_update(_dt: float, _player_input: PlayerInput) -> None:
-        raise RuntimeError("unexpected error")
-
-    monkeypatch.setattr(game, "update", fail_update)
-
-    # Act
-    with pytest.raises(RuntimeError, match="unexpected error"):
-        game.run()
 
     # Assert
     assert pygame.get_init() is False

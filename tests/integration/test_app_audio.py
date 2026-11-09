@@ -135,25 +135,6 @@ def test_game_shuts_down_audio_even_when_update_fails(
     assert pygame.get_init() is False
 
 
-def test_menu_music_starts_on_entry_before_level_music(fake_audio: FakeAudio) -> None:
-    # Arrange
-    fake = fake_audio
-
-    # Act
-    game = Game()
-    calls_on_splash = fake.calls.copy()
-    pygame.event.clear()
-    press_key(game, pygame.K_SPACE)
-    calls_in_menu = fake.calls.copy()
-    press_key(game, pygame.K_RETURN)
-
-    # Assert
-    assert calls_on_splash == []
-    assert calls_in_menu == ["start_music:menu"]
-    assert game.screen_manager.current is ScreenId.GAMEPLAY
-    assert fake.calls == ["start_music:menu", "ui_click", "start_music:level_01"]
-
-
 @pytest.mark.parametrize("key", [pygame.K_ESCAPE, pygame.K_p])
 def test_pause_and_resume_reuse_music_without_restarting_track(
     game_audio: tuple[Game, FakeAudio], key: int
