@@ -86,8 +86,8 @@ def test_renderer_uses_open_gate_after_collecting_all_crystals(renderer: Rendere
     assert closed != pixels(renderer.screen, gate)
 
 
-@pytest.mark.parametrize("status", [GameStatus.WON, GameStatus.LOST])
-def test_renderer_shows_result_panel_after_mission_ends(
+@pytest.mark.parametrize("status", [GameStatus.LEVEL_COMPLETE, GameStatus.WON, GameStatus.LOST])
+def test_renderer_shows_result_panel_for_finished_gameplay(
     renderer: Renderer, status: GameStatus
 ) -> None:
     # Arrange

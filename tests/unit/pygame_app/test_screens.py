@@ -82,20 +82,6 @@ def test_instructions_return_to_menu() -> None:
     assert manager.current is ScreenId.MENU
 
 
-def test_result_screen_can_return_to_menu() -> None:
-    # Arrange
-    manager = ScreenManager()
-    manager.navigate(ScreenId.MENU)
-    manager.navigate(ScreenId.GAMEPLAY)
-
-    # Act
-    manager.navigate(ScreenId.RESULT)
-    manager.navigate(ScreenId.MENU)
-
-    # Assert
-    assert manager.current is ScreenId.MENU
-
-
 @pytest.mark.parametrize(
     ("source", "destination"),
     [

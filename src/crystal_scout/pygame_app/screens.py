@@ -8,17 +8,15 @@ class ScreenId(StrEnum):
     PAUSED = "paused"
     SETTINGS = "settings"
     INSTRUCTIONS = "instructions"
-    RESULT = "result"
 
 
 _ALLOWED_TRANSITIONS: dict[ScreenId, frozenset[ScreenId]] = {
     ScreenId.SPLASH: frozenset({ScreenId.MENU}),
     ScreenId.MENU: frozenset({ScreenId.GAMEPLAY, ScreenId.SETTINGS, ScreenId.INSTRUCTIONS}),
-    ScreenId.GAMEPLAY: frozenset({ScreenId.MENU, ScreenId.PAUSED, ScreenId.RESULT}),
+    ScreenId.GAMEPLAY: frozenset({ScreenId.MENU, ScreenId.PAUSED}),
     ScreenId.PAUSED: frozenset({ScreenId.GAMEPLAY, ScreenId.SETTINGS, ScreenId.MENU}),
     ScreenId.SETTINGS: frozenset({ScreenId.MENU, ScreenId.PAUSED}),
     ScreenId.INSTRUCTIONS: frozenset({ScreenId.MENU}),
-    ScreenId.RESULT: frozenset({ScreenId.GAMEPLAY, ScreenId.MENU}),
 }
 
 
