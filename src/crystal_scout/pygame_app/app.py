@@ -8,7 +8,7 @@ from crystal_scout.gameplay.campaign import Campaign
 from crystal_scout.gameplay.level import LEVELS, LevelDefinition
 from crystal_scout.gameplay.model import GameState, GameStatus
 from crystal_scout.gameplay.player import PlayerInput
-from crystal_scout.pygame_app.audio import MENU_MUSIC_TRACK, MUSIC_TRACKS, AudioManager
+from crystal_scout.pygame_app.audio import AudioManager
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.cursor import MouseCursor
 from crystal_scout.pygame_app.display import DisplaySettings, available_resolutions
@@ -16,6 +16,7 @@ from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.pygame_app.instructions import InstructionsScreen
 from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.menu import MainMenuScreen, MenuAction
+from crystal_scout.pygame_app.music_policy import MENU_MUSIC_TRACK, music_track_for_level
 from crystal_scout.pygame_app.pause import PauseAction, PauseScreen
 from crystal_scout.pygame_app.preferences import PreferencesStore
 from crystal_scout.pygame_app.renderer import Renderer
@@ -100,7 +101,7 @@ class Game:
     def start_new_game(self) -> None:
         self.campaign.restart()
         self._animation_time = 0.0
-        self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
+        self.audio.start_music(music_track_for_level(self.campaign.level_index))
 
     def _show_menu(self) -> None:
         if self.screen_manager.current is ScreenId.INSTRUCTIONS:
@@ -257,7 +258,7 @@ class Game:
             }:
                 self.start_new_game()
             elif key == pygame.K_RETURN and self.campaign.advance():
-                self.audio.start_music(MUSIC_TRACKS[self.campaign.level_index])
+                self.audio.start_music(music_track_for_level(self.campaign.level_index))
 
     def handle_events(self) -> None:
         initial_screen = self.screen_manager.current

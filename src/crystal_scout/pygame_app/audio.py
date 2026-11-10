@@ -5,6 +5,8 @@ from io import BytesIO
 
 import pygame
 
+from crystal_scout.pygame_app.music_policy import MENU_MUSIC_TRACK, MUSIC_TRACKS
+
 LOGGER = logging.getLogger(__name__)
 
 SOUND_NAMES = frozenset(
@@ -18,11 +20,6 @@ SOUND_NAMES = frozenset(
         "ui_click",
     }
 )
-
-# Music belongs to the Pygame adapter, not to the gameplay model.
-# Indices correspond to the three chambers of the current campaign.
-MUSIC_TRACKS = ("level_01", "level_02", "level_03")
-MENU_MUSIC_TRACK = "menu"
 
 
 class AudioManager:
