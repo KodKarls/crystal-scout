@@ -3,6 +3,7 @@ from enum import StrEnum
 import pygame
 
 from crystal_scout.pygame_app.display import DisplaySettings
+from crystal_scout.pygame_app.focus_navigation import FocusNavigator
 from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR, MenuArtwork
 from crystal_scout.pygame_app.preferences import Preferences
@@ -65,7 +66,7 @@ class SettingsScreen:
             SettingsAction.LANGUAGE,
             SettingsAction.BACK,
         )
-        self._focus_index = 0
+        self._focus_navigation = FocusNavigator(self.controls)
         self.message = ""
 
         self.resize(screen)
@@ -112,34 +113,20 @@ class SettingsScreen:
             control.resize(screen.get_size())
 
     def reset_interaction(self) -> None:
-        for control in self.controls:
-            control.reset_interaction()
-        self._focus(0)
+        self._focus_navigation.reset_interaction()
         self.message = ""
 
-    def _focus(self, index: int) -> None:
-        self._focus_index = index
-        for i, control in enumerate(self.controls):
-            control.focused = i == index
-
     def handle_event(self, event: pygame.event.Event) -> SettingsAction | None:
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE:
-                return SettingsAction.BACK
-            if event.key in (pygame.K_DOWN, pygame.K_UP):
-                direction = 1 if event.key == pygame.K_DOWN else -1
-                self._focus((self._focus_index + direction) % len(self.controls))
-                return None
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            return SettingsAction.BACK
 
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for i, control in enumerate(self.controls):
-                if control.rect.collidepoint(event.pos):
-                    self._focus(i)
-                    break
+        if self._focus_navigation.handle_event(event):
+            return None
 
         for control, action in zip(self.controls, self._actions, strict=True):
             if control.handle_event(event):
                 return action
+
         return None
 
     def _draw_label(self, label: str, x: int, y: int) -> None:

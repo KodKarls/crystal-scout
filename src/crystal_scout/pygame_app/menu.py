@@ -2,6 +2,7 @@ from enum import StrEnum
 
 import pygame
 
+from crystal_scout.pygame_app.focus_navigation import FocusNavigator
 from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR, MenuArtwork
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
@@ -38,7 +39,7 @@ class MainMenuScreen:
             MenuAction.SETTINGS,
             MenuAction.QUIT,
         )
-        self._focus_index = 0
+        self._focus_navigation = FocusNavigator(self.buttons)
 
         self.resize(screen)
         self.set_language()
@@ -64,28 +65,11 @@ class MainMenuScreen:
         self.quit_button.label = t("menu.quit")
 
     def reset_interaction(self) -> None:
-        for button in self.buttons:
-            button.reset_interaction()
-
-        self._focus(0)
-
-    def _focus(self, index: int) -> None:
-        self._focus_index = index
-
-        for i, button in enumerate(self.buttons):
-            button.focused = i == index
+        self._focus_navigation.reset_interaction()
 
     def handle_event(self, event: pygame.event.Event) -> MenuAction | None:
-        if event.type == pygame.KEYDOWN and event.key in (pygame.K_DOWN, pygame.K_UP):
-            direction = 1 if event.key == pygame.K_DOWN else -1
-            self._focus((self._focus_index + direction) % len(self.buttons))
+        if self._focus_navigation.handle_event(event):
             return None
-
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for index, button in enumerate(self.buttons):
-                if button.rect.collidepoint(event.pos):
-                    self._focus(index)
-                    break
 
         for button, action in zip(self.buttons, self._actions, strict=True):
             if button.handle_event(event):

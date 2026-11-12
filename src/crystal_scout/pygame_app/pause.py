@@ -2,6 +2,7 @@ from enum import StrEnum
 
 import pygame
 
+from crystal_scout.pygame_app.focus_navigation import FocusNavigator
 from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
@@ -24,7 +25,7 @@ class PauseScreen:
 
         self.buttons = (self.resume_button, self.settings_button, self.menu_button)
         self._actions = (PauseAction.RESUME, PauseAction.SETTINGS, PauseAction.MENU)
-        self._focus_index = 0
+        self._focus_navigation = FocusNavigator(self.buttons)
 
         self.resize(screen)
         self.set_language()
@@ -53,36 +54,19 @@ class PauseScreen:
         self.menu_button.label = t("pause.menu")
 
     def reset_interaction(self) -> None:
-        for button in self.buttons:
-            button.reset_interaction()
-
-        self._focus(0)
-
-    def _focus(self, index: int) -> None:
-        self._focus_index = index
-        for i, button in enumerate(self.buttons):
-            button.focused = i == index
+        self._focus_navigation.reset_interaction()
 
     def handle_event(self, event: pygame.event.Event) -> PauseAction | None:
-        if event.type == pygame.KEYDOWN:
-            if event.key in (pygame.K_ESCAPE, pygame.K_p):
-                return PauseAction.RESUME
-            if event.key in (pygame.K_UP, pygame.K_DOWN):
-                direction = 1 if event.key == pygame.K_DOWN else -1
-                self._focus((self._focus_index + direction) % len(self.buttons))
-                return None
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_p):
+            return PauseAction.RESUME
 
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for index, button in enumerate(self.buttons):
-                if button.rect.collidepoint(event.pos):
-                    self._focus(index)
-                    break
+        if self._focus_navigation.handle_event(event):
+            return None
 
         for button, action in zip(self.buttons, self._actions, strict=True):
             if button.handle_event(event):
                 return action
 
-        self.settings_button.handle_event(event)
         return None
 
     def _draw_centered(
