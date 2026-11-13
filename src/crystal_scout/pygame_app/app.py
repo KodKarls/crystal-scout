@@ -12,6 +12,7 @@ from crystal_scout.pygame_app.audio import AudioManager
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.cursor import MouseCursor
 from crystal_scout.pygame_app.display import DisplaySettings, available_resolutions
+from crystal_scout.pygame_app.gameplay_audio import GameplayAudioReactions, GameplayAudioSnapshot
 from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.pygame_app.instructions import InstructionsScreen
 from crystal_scout.pygame_app.localization import Localizer
@@ -77,6 +78,7 @@ class Game:
         self.campaign = Campaign(self.levels)
         self._animation_time = 0.0
         self.audio = AudioManager()
+        self.gameplay_audio = GameplayAudioReactions(self.audio)
         self.audio.set_music_volume(self.preferences.music_volume)
         self.audio.set_sfx_volume(self.preferences.sfx_volume)
 
@@ -309,31 +311,12 @@ class Game:
         if screen is not ScreenId.GAMEPLAY or self.state.status is not GameStatus.PLAYING:
             return
 
-        state = self.state
-        score_before = state.score
-        energy_before = state.player.energy
-        gate_was_open = state.gate_open
-        status_before = state.status
+        before = GameplayAudioSnapshot.from_state(self.state)
 
         self._animation_time += max(0.0, dt)
         self.campaign.update(dt, player_input)
 
-        if state.score > score_before:
-            self.audio.play_sound("crystal")
-        if state.player.energy < energy_before:
-            self.audio.play_sound("damage")
-        if not gate_was_open and state.gate_open:
-            self.audio.play_sound("gate_open")
-
-        if status_before is GameStatus.PLAYING:
-            end_sound = {
-                GameStatus.LEVEL_COMPLETE: "level_complete",
-                GameStatus.WON: "victory",
-                GameStatus.LOST: "game_over",
-            }.get(state.status)
-            if end_sound is not None:
-                self.audio.stop_music()
-                self.audio.play_sound(end_sound)
+        self.gameplay_audio.react(before, GameplayAudioSnapshot.from_state(self.state))
 
     def draw(self) -> None:
         self._sync_mouse_cursor()
