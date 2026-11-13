@@ -158,6 +158,63 @@ def test_resolution_change_rebinds_all_viewports(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("fake_audio")
+def test_unavailable_saved_display_mode_uses_defaults_but_keeps_other_preferences(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    settings_path = tmp_path / "settings.json"
+    saved_preferences = Preferences(
+        display=DisplaySettings((1600, 900), fullscreen=True),
+        music_volume=0.4,
+        language="pl",
+    )
+    PreferencesStore(settings_path).save(saved_preferences)
+    real_set_mode = pygame.display.set_mode
+
+    def set_mode(size: tuple[int, int], flags: int = 0) -> pygame.Surface:
+        if size == (1600, 900):
+            raise pygame.error("Saved mode is unavailable")
+        return real_set_mode(size, flags=flags)
+
+    monkeypatch.setattr(pygame.display, "set_mode", set_mode)
+
+    # Act
+    game = Game(settings_path=settings_path)
+    active_preferences = game.preferences
+    screen_size = game.screen.get_size()
+    game.shutdown()
+
+    # Assert
+    assert active_preferences.display == DisplaySettings()
+    assert screen_size == DisplaySettings().window_size
+    assert active_preferences.language == "pl"
+    assert active_preferences.music_volume == pytest.approx(0.4)
+    assert PreferencesStore(settings_path).load() == saved_preferences
+
+
+@pytest.mark.usefixtures("fake_audio")
+def test_reapplying_active_resolution_does_not_recreate_surface_or_save(
+    game: Game, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    original_surface = game.screen
+    saves: list[Preferences] = []
+    monkeypatch.setattr(game.preferences_store, "save", saves.append)
+
+    def unexpected_set_mode(*_args: object, **_kwargs: object) -> pygame.Surface:
+        raise AssertionError("Active display mode must not be recreated")
+
+    monkeypatch.setattr(pygame.display, "set_mode", unexpected_set_mode)
+
+    # Act
+    game._apply_display_settings(game.display_settings)
+
+    # Assert
+    assert game.screen is original_surface
+    assert saves == []
+
+
+@pytest.mark.usefixtures("fake_audio")
 def test_failed_display_mode_keeps_previous_configuration(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -166,6 +223,9 @@ def test_failed_display_mode_keeps_previous_configuration(
     pygame.event.clear()
     open_settings_from_menu(game)
     original = game.display_settings
+    previous_preferences = game.preferences
+    saves: list[Preferences] = []
+    monkeypatch.setattr(game.preferences_store, "save", saves.append)
     real_set_mode = pygame.display.set_mode
 
     def set_mode(size: tuple[int, int], flags: int = 0) -> pygame.Surface:
@@ -180,6 +240,9 @@ def test_failed_display_mode_keeps_previous_configuration(
 
     # Assert
     assert game.display_settings == original
+    assert game.preferences == previous_preferences
+    assert game.screen.get_size() == original.window_size
+    assert saves == []
     assert game.settings_screen.display_settings == original
     assert game.settings_screen.message == game.localizer.text("settings.display_unavailable")
     assert game.renderer.screen is game.screen
@@ -277,6 +340,45 @@ def test_language_switch_while_paused_keeps_campaign_and_audio_state(tmp_path: P
     assert current_screen is ScreenId.PAUSED
     assert resume_label == "RESUME"
     assert music_paused
+
+
+@pytest.mark.usefixtures("fake_audio")
+def test_switching_to_selected_language_twice_saves_once(
+    game: Game, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    saves: list[Preferences] = []
+    monkeypatch.setattr(game.preferences_store, "save", saves.append)
+    selected_language = "pl" if game.preferences.language == "en" else "en"
+
+    # Act
+    game._apply_language(selected_language)
+    game._apply_language(selected_language)
+
+    # Assert
+    assert game.preferences.language == selected_language
+    assert game.localizer.language == selected_language
+    assert game.main_menu_screen.start_button.label == game.localizer.text("menu.start")
+    assert game.settings_screen.back_button.label == game.localizer.text("settings.back")
+    assert saves == [game.preferences]
+
+
+@pytest.mark.usefixtures("fake_audio")
+def test_unchanged_volume_settings_do_not_write_preferences(
+    game: Game, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    saves: list[Preferences] = []
+    monkeypatch.setattr(game.preferences_store, "save", saves.append)
+    old_preferences = game.preferences
+
+    # Act
+    game._handle_settings_action(SettingsAction.MUSIC)
+    game._handle_settings_action(SettingsAction.SFX)
+
+    # Assert
+    assert saves == []
+    assert game.preferences is old_preferences
 
 
 def test_language_flags_support_keyboard_and_resize() -> None:

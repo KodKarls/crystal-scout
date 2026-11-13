@@ -157,6 +157,24 @@ def test_splash_can_be_skipped_by_mouse(game: Game) -> None:
     assert game.screen_manager.current is ScreenId.MENU
 
 
+def test_switching_from_splash_does_not_forward_queued_keys_to_menu(game: Game) -> None:
+    # Arrange
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+
+    # Act
+    game.handle_events()
+    screen_after_input = game.screen_manager.current
+    running_after_input = game.is_running
+    pygame.event.post(pygame.event.Event(pygame.QUIT))
+    game.handle_events()
+
+    # Assert
+    assert screen_after_input is ScreenId.MENU
+    assert running_after_input is True
+    assert game.is_running is False
+
+
 def test_menu_enter_begins_fresh_campaign(game: Game) -> None:
     # Arrange
     previous_campaign = game.campaign
