@@ -1,14 +1,20 @@
 import pygame
 
+from crystal_scout.pygame_app.config import (
+    CONTROL_BORDER_RADIUS,
+    CONTROL_BORDER_WIDTH,
+    CONTROL_FONT_SIZE,
+)
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
-
-_ACCENT = (106, 222, 198)
-_MUTED = (145, 170, 192)
-_PANEL = (28, 47, 66)
-_HOVER = (39, 69, 87)
-_DISABLED = (73, 89, 104)
-_BORDER = (76, 115, 137)
+from crystal_scout.pygame_app.theme import (
+    ACCENT_COLOR,
+    CONTROL_BORDER_COLOR,
+    CONTROL_DISABLED_COLOR,
+    CONTROL_HOVER_COLOR,
+    CONTROL_PANEL_COLOR,
+    HUD_TEXT_COLOR,
+    MUTED_COLOR,
+)
 
 
 class _Control:
@@ -40,7 +46,7 @@ class _Control:
 
         layout = ScreenLayout(screen_size)
         self.rect = pygame.Rect(layout.scale_ui_rect(self.reference_rect))
-        self._font = pygame.font.Font(None, max(1, round(34 * layout.ui_scale)))
+        self._font = pygame.font.Font(None, max(1, round(CONTROL_FONT_SIZE * layout.ui_scale)))
 
     def set_disabled(self, disabled: bool) -> None:
         self.disabled = disabled
@@ -59,22 +65,22 @@ class _Control:
 
     def _draw_panel(self, surface: pygame.Surface) -> None:
         if self.disabled:
-            color = _DISABLED
+            color = CONTROL_DISABLED_COLOR
         elif self.hovered or self.pressed:
-            color = _HOVER
+            color = CONTROL_HOVER_COLOR
         else:
-            color = _PANEL
+            color = CONTROL_PANEL_COLOR
 
-        border = _ACCENT if self.focused and not self.disabled else _BORDER
+        border = ACCENT_COLOR if self.focused and not self.disabled else CONTROL_BORDER_COLOR
         scale = ScreenLayout(self.screen_size).ui_scale
-        radius = max(2, round(10 * scale))
+        radius = max(2, round(CONTROL_BORDER_RADIUS * scale))
 
         pygame.draw.rect(surface, color, self.rect, border_radius=radius)
         pygame.draw.rect(
             surface,
             border,
             self.rect,
-            width=max(1, round(2 * scale)),
+            width=max(1, round(CONTROL_BORDER_WIDTH * scale)),
             border_radius=radius,
         )
 
@@ -86,6 +92,6 @@ class _Control:
         *,
         color: tuple[int, int, int] | None = None,
     ) -> None:
-        tint = color if color is not None else _MUTED if self.disabled else HUD_TEXT_COLOR
+        tint = color if color is not None else MUTED_COLOR if self.disabled else HUD_TEXT_COLOR
         image = self._font.render(text, True, tint)
         surface.blit(image, image.get_rect(center=center))

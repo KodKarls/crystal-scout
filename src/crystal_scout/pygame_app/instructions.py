@@ -3,9 +3,15 @@
 import pygame
 
 from crystal_scout.pygame_app.localization import Localizer
-from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR, MenuArtwork
+from crystal_scout.pygame_app.menu_art import MenuArtwork
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
+from crystal_scout.pygame_app.theme import (
+    ACCENT_COLOR,
+    HUD_TEXT_COLOR,
+    INSTRUCTIONS_PANEL_BORDER_COLOR,
+    INSTRUCTIONS_PANEL_COLOR,
+    MUTED_COLOR,
+)
 from crystal_scout.pygame_app.widgets import Button
 
 
@@ -66,8 +72,10 @@ class InstructionsScreen:
         for column_index, column in enumerate(self.localizer.instructions()):
             x = 105 if column_index == 0 else 665
             panel = pygame.Rect(layout.scale_ui_rect((x, 157, 510, 426)))
-            pygame.draw.rect(self.screen, (21, 41, 59), panel, border_radius=12)
-            pygame.draw.rect(self.screen, (63, 105, 122), panel, 2, border_radius=12)
+            pygame.draw.rect(self.screen, INSTRUCTIONS_PANEL_COLOR, panel, border_radius=12)
+            pygame.draw.rect(
+                self.screen, INSTRUCTIONS_PANEL_BORDER_COLOR, panel, 2, border_radius=12
+            )
 
             for row_index, (heading, line_one, line_two) in enumerate(column):
                 text_x, heading_y, _, _ = layout.scale_ui_rect(

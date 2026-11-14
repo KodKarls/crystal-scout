@@ -2,11 +2,21 @@ from enum import StrEnum
 
 import pygame
 
+from crystal_scout.pygame_app.config import (
+    SCREEN_PANEL_BORDER_RADIUS,
+    SCREEN_PANEL_BORDER_WIDTH,
+)
 from crystal_scout.pygame_app.focus_navigation import FocusNavigator
 from crystal_scout.pygame_app.localization import Localizer
-from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
+from crystal_scout.pygame_app.theme import (
+    ACCENT_COLOR,
+    HUD_TEXT_COLOR,
+    MUTED_COLOR,
+    PAUSE_SHADE_COLOR,
+    SCREEN_PANEL_BORDER_COLOR,
+    SCREEN_PANEL_COLOR,
+)
 from crystal_scout.pygame_app.widgets import Button
 
 
@@ -41,7 +51,7 @@ class PauseScreen:
         self._body_font = pygame.font.Font(None, max(1, round(30 * scale)))
         self._hint_font = pygame.font.Font(None, max(1, round(25 * scale)))
         self._shade = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
-        self._shade.fill((6, 12, 24, 190))
+        self._shade.fill(PAUSE_SHADE_COLOR)
 
         for button in self.buttons:
             button.resize(screen.get_size())
@@ -82,8 +92,16 @@ class PauseScreen:
         self.screen.blit(self._shade, (0, 0))
         layout = ScreenLayout(self.screen.get_size())
         panel = pygame.Rect(layout.scale_ui_rect((340, 145, 600, 510)))
-        pygame.draw.rect(self.screen, (19, 34, 54), panel, border_radius=14)
-        pygame.draw.rect(self.screen, (73, 122, 139), panel, 2, border_radius=14)
+        pygame.draw.rect(
+            self.screen, SCREEN_PANEL_COLOR, panel, border_radius=SCREEN_PANEL_BORDER_RADIUS
+        )
+        pygame.draw.rect(
+            self.screen,
+            SCREEN_PANEL_BORDER_COLOR,
+            panel,
+            SCREEN_PANEL_BORDER_WIDTH,
+            border_radius=SCREEN_PANEL_BORDER_RADIUS,
+        )
 
         self._draw_centered(self.localizer.text("pause.title"), self._title_font, 230, ACCENT_COLOR)
         self._draw_centered(

@@ -3,9 +3,7 @@
 import pygame
 
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-
-ACCENT_COLOR = (106, 222, 198)
-MUTED_COLOR = (145, 170, 192)
+from crystal_scout.pygame_app.theme import ACCENT_COLOR
 
 
 class MenuArtwork:

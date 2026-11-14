@@ -2,13 +2,24 @@ from enum import StrEnum
 
 import pygame
 
+from crystal_scout.pygame_app.config import (
+    SCREEN_PANEL_BORDER_RADIUS,
+    SCREEN_PANEL_BORDER_WIDTH,
+)
 from crystal_scout.pygame_app.display import DisplaySettings
 from crystal_scout.pygame_app.focus_navigation import FocusNavigator
 from crystal_scout.pygame_app.localization import Localizer
-from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR, MenuArtwork
+from crystal_scout.pygame_app.menu_art import MenuArtwork
 from crystal_scout.pygame_app.preferences import Preferences
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
+from crystal_scout.pygame_app.theme import (
+    ACCENT_COLOR,
+    HUD_TEXT_COLOR,
+    MUTED_COLOR,
+    SCREEN_PANEL_BORDER_COLOR,
+    SCREEN_PANEL_COLOR,
+    SETTINGS_FEEDBACK_COLOR,
+)
 from crystal_scout.pygame_app.widgets import (
     Button,
     Checkbox,
@@ -140,8 +151,16 @@ class SettingsScreen:
         layout = ScreenLayout(self.screen.get_size())
 
         panel = pygame.Rect(layout.scale_ui_rect((175, 48, 930, 634)))
-        pygame.draw.rect(self.screen, (19, 34, 54), panel, border_radius=14)
-        pygame.draw.rect(self.screen, (73, 122, 139), panel, 2, border_radius=14)
+        pygame.draw.rect(
+            self.screen, SCREEN_PANEL_COLOR, panel, border_radius=SCREEN_PANEL_BORDER_RADIUS
+        )
+        pygame.draw.rect(
+            self.screen,
+            SCREEN_PANEL_BORDER_COLOR,
+            panel,
+            SCREEN_PANEL_BORDER_WIDTH,
+            border_radius=SCREEN_PANEL_BORDER_RADIUS,
+        )
 
         title = self._title_font.render(self.localizer.text("settings.title"), True, ACCENT_COLOR)
         _, title_y, _, _ = layout.scale_ui_rect((640, 108, 1, 1))
@@ -163,7 +182,7 @@ class SettingsScreen:
         self._draw_label(f"{self.sfx_slider.value:.0%}", 1038, 425)
 
         hint = self.message or self.localizer.text("settings.hint")
-        color = (255, 199, 130) if self.message else MUTED_COLOR
+        color = SETTINGS_FEEDBACK_COLOR if self.message else MUTED_COLOR
         image = self._hint_font.render(hint, True, color)
         _, hint_y, _, _ = layout.scale_ui_rect((640, 663, 1, 1))
         self.screen.blit(image, image.get_rect(center=(self.screen.get_width() // 2, hint_y)))

@@ -1,14 +1,15 @@
 import pygame
 
+from crystal_scout.pygame_app.config import CONTROL_BORDER_WIDTH, CONTROL_CONTENT_INSET
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.widgets._base import (
-    _ACCENT,
-    _BORDER,
-    _DISABLED,
-    _MUTED,
-    _PANEL,
-    _Control,
+from crystal_scout.pygame_app.theme import (
+    ACCENT_COLOR,
+    CONTROL_BORDER_COLOR,
+    CONTROL_DISABLED_COLOR,
+    CONTROL_PANEL_COLOR,
+    MUTED_COLOR,
 )
+from crystal_scout.pygame_app.widgets._base import _Control
 
 
 class Checkbox(_Control):
@@ -68,7 +69,7 @@ class Checkbox(_Control):
         self._draw_panel(surface)
 
         scale = ScreenLayout(self.screen_size).ui_scale
-        padding = max(2, round(14 * scale))
+        padding = max(2, round(CONTROL_CONTENT_INSET * scale))
         size = max(1, min(self.rect.height - 2 * padding, round(30 * scale)))
         square = pygame.Rect(
             self.rect.left + padding,
@@ -76,19 +77,25 @@ class Checkbox(_Control):
             size,
             size,
         )
-        color = _DISABLED if self.disabled else _ACCENT if self.checked else _PANEL
+        color = (
+            CONTROL_DISABLED_COLOR
+            if self.disabled
+            else ACCENT_COLOR
+            if self.checked
+            else CONTROL_PANEL_COLOR
+        )
 
         pygame.draw.rect(surface, color, square, border_radius=max(1, round(4 * scale)))
         pygame.draw.rect(
             surface,
-            _BORDER,
+            CONTROL_BORDER_COLOR,
             square,
-            width=max(1, round(2 * scale)),
+            width=max(1, round(CONTROL_BORDER_WIDTH * scale)),
             border_radius=max(1, round(4 * scale)),
         )
 
         if self.checked:
-            tint = _MUTED if self.disabled else _PANEL
+            tint = MUTED_COLOR if self.disabled else CONTROL_PANEL_COLOR
             pygame.draw.lines(
                 surface,
                 tint,

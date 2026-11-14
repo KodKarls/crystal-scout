@@ -1,15 +1,20 @@
 import pygame
 
-from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
-from crystal_scout.pygame_app.widgets._base import (
-    _ACCENT,
-    _BORDER,
-    _HOVER,
-    _MUTED,
-    _PANEL,
-    _Control,
+from crystal_scout.pygame_app.config import (
+    CONTROL_BORDER_RADIUS,
+    CONTROL_BORDER_WIDTH,
+    CONTROL_CONTENT_INSET,
 )
+from crystal_scout.pygame_app.screen_layout import ScreenLayout
+from crystal_scout.pygame_app.theme import (
+    ACCENT_COLOR,
+    CONTROL_BORDER_COLOR,
+    CONTROL_HOVER_COLOR,
+    CONTROL_PANEL_COLOR,
+    HUD_TEXT_COLOR,
+    MUTED_COLOR,
+)
+from crystal_scout.pygame_app.widgets._base import _Control
 
 
 class LanguageSelector(_Control):
@@ -116,25 +121,33 @@ class LanguageSelector(_Control):
 
     def draw(self, surface: pygame.Surface) -> None:
         scale = ScreenLayout(self.screen_size).ui_scale
-        radius = max(2, round(10 * scale))
+        radius = max(2, round(CONTROL_BORDER_RADIUS * scale))
 
         for index, tile in enumerate(self._tiles()):
             code = self.LANGUAGES[index]
             selected = self.language == code
-            pygame.draw.rect(surface, _HOVER if selected else _PANEL, tile, border_radius=radius)
+            tile_color = CONTROL_HOVER_COLOR if selected else CONTROL_PANEL_COLOR
+            border_color = (
+                ACCENT_COLOR
+                if selected
+                else HUD_TEXT_COLOR
+                if self.focused
+                else CONTROL_BORDER_COLOR
+            )
+            pygame.draw.rect(surface, tile_color, tile, border_radius=radius)
             pygame.draw.rect(
                 surface,
-                _ACCENT if selected else _BORDER if not self.focused else HUD_TEXT_COLOR,
+                border_color,
                 tile,
-                max(1, round((3 if selected else 2) * scale)),
+                max(1, round((3 if selected else CONTROL_BORDER_WIDTH) * scale)),
                 border_radius=radius,
             )
             flag = pygame.Rect(0, 0, max(1, round(57 * scale)), max(1, round(35 * scale)))
-            flag.midleft = (tile.left + round(14 * scale), tile.centery)
+            flag.midleft = (tile.left + round(CONTROL_CONTENT_INSET * scale), tile.centery)
             self._draw_flag(surface, flag, code)
             self._draw_text(
                 surface,
                 "PL" if code == "pl" else "EN",
                 ((flag.right + tile.right) // 2, tile.centery),
-                color=HUD_TEXT_COLOR if selected else _MUTED,
+                color=HUD_TEXT_COLOR if selected else MUTED_COLOR,
             )

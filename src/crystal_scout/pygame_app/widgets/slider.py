@@ -1,8 +1,14 @@
 import pygame
 
+from crystal_scout.pygame_app.config import CONTROL_CONTENT_INSET
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
-from crystal_scout.pygame_app.widgets._base import _ACCENT, _DISABLED, _MUTED, _Control
+from crystal_scout.pygame_app.theme import (
+    ACCENT_COLOR,
+    CONTROL_DISABLED_COLOR,
+    HUD_TEXT_COLOR,
+    MUTED_COLOR,
+)
+from crystal_scout.pygame_app.widgets._base import _Control
 
 
 class Slider(_Control):
@@ -61,18 +67,18 @@ class Slider(_Control):
         self._draw_panel(surface)
 
         scale = ScreenLayout(self.screen_size).ui_scale
-        inset = max(2, round(14 * scale))
+        inset = max(2, round(CONTROL_CONTENT_INSET * scale))
         left = self.rect.left + inset
         right = self.rect.right - inset
         middle = self.rect.centery
         progress = round(left + (right - left) * self.value)
         thickness = max(2, round(5 * scale))
 
-        pygame.draw.line(surface, _MUTED, (left, middle), (right, middle), thickness)
-        pygame.draw.line(surface, _ACCENT, (left, middle), (progress, middle), thickness)
+        pygame.draw.line(surface, MUTED_COLOR, (left, middle), (right, middle), thickness)
+        pygame.draw.line(surface, ACCENT_COLOR, (left, middle), (progress, middle), thickness)
         pygame.draw.circle(
             surface,
-            _DISABLED if self.disabled else HUD_TEXT_COLOR,
+            CONTROL_DISABLED_COLOR if self.disabled else HUD_TEXT_COLOR,
             (progress, middle),
             max(4, round(10 * scale)),
         )

@@ -2,9 +2,9 @@ import pygame
 
 from crystal_scout.pygame_app.config import SPLASH_DURATION_SECONDS
 from crystal_scout.pygame_app.localization import Localizer
-from crystal_scout.pygame_app.menu_art import ACCENT_COLOR, MUTED_COLOR, MenuArtwork
+from crystal_scout.pygame_app.menu_art import MenuArtwork
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
-from crystal_scout.pygame_app.theme import HUD_TEXT_COLOR
+from crystal_scout.pygame_app.theme import ACCENT_COLOR, HUD_TEXT_COLOR, MUTED_COLOR
 
 
 class SplashScreen:
