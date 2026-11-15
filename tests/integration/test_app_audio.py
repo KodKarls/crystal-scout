@@ -5,7 +5,7 @@ from crystal_scout.gameplay.model import GameStatus
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.screens import ScreenId
-from tests.integration.fakes import FakeAudio
+from tests.fakes import FakeAudio
 from tests.integration.helpers import press_key
 
 

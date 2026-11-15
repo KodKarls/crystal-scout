@@ -1,4 +1,4 @@
-"""Test doubles shared by integration tests."""
+"""Test doubles shared across test suites."""
 
 from dataclasses import dataclass, field
 

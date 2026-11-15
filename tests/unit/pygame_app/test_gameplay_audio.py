@@ -7,7 +7,7 @@ import pytest
 from crystal_scout.gameplay.level import LEVELS, create_game_state
 from crystal_scout.gameplay.model import GameStatus
 from crystal_scout.pygame_app.gameplay_audio import GameplayAudioReactions, GameplayAudioSnapshot
-from tests.integration.fakes import FakeAudio
+from tests.fakes import FakeAudio
 
 
 def test_snapshot_keeps_values_when_campaign_mutates_the_same_state() -> None:

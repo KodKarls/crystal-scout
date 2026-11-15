@@ -17,7 +17,7 @@ import pytest
 import crystal_scout.pygame_app.app as app_module
 from crystal_scout.pygame_app.app import Game
 from crystal_scout.pygame_app.audio import AudioManager
-from tests.integration.fakes import FakeAudio
+from tests.fakes import FakeAudio
 from tests.integration.helpers import enter_game
 
 
