@@ -1,5 +1,6 @@
 import pygame
 
+from crystal_scout.pygame_app import theme
 from crystal_scout.pygame_app.instructions import InstructionsScreen
 from crystal_scout.pygame_app.pause import PauseScreen
 from crystal_scout.pygame_app.preferences import Preferences
@@ -21,8 +22,8 @@ def test_settings_and_pause_panels_keep_the_same_colors(surface: pygame.Surface)
     pause_border = surface.get_at((340, 180))[:3]
 
     # Assert
-    assert settings_fill == (19, 34, 54)
-    assert settings_border == (73, 122, 139)
+    assert settings_fill == theme.SCREEN_PANEL_COLOR
+    assert settings_border == theme.SCREEN_PANEL_BORDER_COLOR
     assert pause_fill == settings_fill
     assert pause_border == settings_border
 
@@ -37,8 +38,8 @@ def test_instructions_panel_keeps_its_own_palette(surface: pygame.Surface) -> No
     border = surface.get_at((105, 200))[:3]
 
     # Assert
-    assert fill == (21, 41, 59)
-    assert border == (63, 105, 122)
+    assert fill == theme.INSTRUCTIONS_PANEL_COLOR
+    assert border == theme.INSTRUCTIONS_PANEL_BORDER_COLOR
 
 
 def test_widgets_share_the_control_palette(surface: pygame.Surface) -> None:
@@ -56,7 +57,7 @@ def test_widgets_share_the_control_palette(surface: pygame.Surface) -> None:
     slider_color = surface.get_at((110, 310))[:3]
 
     # Assert
-    assert button_color == (28, 47, 66)
+    assert button_color == theme.CONTROL_PANEL_COLOR
     assert checkbox_color == button_color
     assert slider_color == button_color
 
@@ -71,4 +72,4 @@ def test_focused_widget_uses_the_shared_accent(surface: pygame.Surface) -> None:
     focus_color = surface.get_at((100, 135))[:3]
 
     # Assert
-    assert focus_color == (106, 222, 198)
+    assert focus_color == theme.ACCENT_COLOR

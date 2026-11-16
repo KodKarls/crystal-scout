@@ -8,7 +8,7 @@ from tests.fakes import FakeAudio
 from tests.integration.helpers import enter_game, press_key
 
 
-@pytest.mark.parametrize("level_count", [1, 2, 4, 5])
+@pytest.mark.parametrize("level_count", [1, 2, 3, 4, 5])
 def test_music_policy_supports_campaigns_with_different_level_counts(
     fake_audio: FakeAudio, level_count: int
 ) -> None:

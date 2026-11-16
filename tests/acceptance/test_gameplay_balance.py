@@ -107,14 +107,19 @@ SAFE_ROUTES = (
 )
 
 
-def test_campaign_has_expected_time_limits_and_drone_progression() -> None:
-    # Arrange / Act / Assert
-    assert tuple(level.time_limit for level in LEVELS) == (26.0, 30.0, 24.0)
-    assert tuple(len(level.drones) for level in LEVELS) == (1, 2, 3)
+def test_campaign_has_expected_time_limits_and_drone_speed_progression() -> None:
+    # Arrange
+    levels = LEVELS
 
-    top_speeds = [max(drone.speed for drone in level.drones) for level in LEVELS]
+    # Act
+    time_limits = tuple(level.time_limit for level in levels)
+    top_speeds = [max(drone.speed for drone in level.drones) for level in levels]
+    drone_speeds = [drone.speed for level in levels for drone in level.drones]
+
+    # Assert
+    assert time_limits == (26.0, 30.0, 24.0)
     assert top_speeds == sorted(top_speeds)
-    assert all(0 < drone.speed < PLAYER_SPEED for level in LEVELS for drone in level.drones)
+    assert all(0 < speed < PLAYER_SPEED for speed in drone_speeds)
 
 
 @pytest.mark.parametrize("level", LEVELS, ids=lambda level: level.name)

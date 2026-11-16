@@ -201,20 +201,6 @@ def test_menu_updates_do_not_play_gameplay_sounds(
     assert audio.calls == []
 
 
-def test_third_chamber_uses_third_track(game_audio: tuple[Game, FakeAudio]) -> None:
-    # Arrange
-    game, audio = game_audio
-
-    # Act
-    for _ in range(2):
-        game.state.status = GameStatus.LEVEL_COMPLETE
-        press_key(game, pygame.K_RETURN)
-
-    # Assert
-    assert game.campaign.level_index == 2
-    assert audio.calls == ["start_music:level_02", "start_music:level_03"]
-
-
 def test_shutdown_quits_pygame_even_when_audio_cleanup_fails(
     game_audio: tuple[Game, FakeAudio], monkeypatch: pytest.MonkeyPatch
 ) -> None:
