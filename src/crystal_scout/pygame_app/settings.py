@@ -37,6 +37,33 @@ class SettingsAction(StrEnum):
     LANGUAGE = "language"
 
 
+# All positions use the 1280 x 720 reference canvas; ScreenLayout scales them.
+_SETTINGS_PANEL_RECT = (175, 48, 930, 634)
+_SETTINGS_TITLE_POINT = (640, 108)
+_SETTINGS_HINT_POINT = (640, 663)
+_SETTINGS_LABEL_X = 240
+_SETTINGS_VALUE_X = 1038
+
+_RESOLUTION_RECT = (575, 158, 450, 60)
+_FULLSCREEN_RECT = (575, 237, 450, 60)
+_MUSIC_RECT = (575, 316, 450, 60)
+_SFX_RECT = (575, 395, 450, 60)
+_LANGUAGE_RECT = (575, 478, 450, 64)
+_BACK_RECT = (455, 575, 370, 64)
+
+_SETTINGS_FIELD_LABELS = (
+    ("settings.resolution", _RESOLUTION_RECT),
+    ("settings.display_mode", _FULLSCREEN_RECT),
+    ("settings.music", _MUSIC_RECT),
+    ("settings.sfx", _SFX_RECT),
+    ("settings.language", _LANGUAGE_RECT),
+)
+
+
+def _reference_center_y(rect: tuple[int, int, int, int]) -> int:
+    return rect[1] + rect[3] // 2
+
+
 class SettingsScreen:
     def __init__(
         self,
@@ -53,12 +80,12 @@ class SettingsScreen:
         self.resolutions = resolutions
         self.artwork = MenuArtwork(screen.get_size())
         labels = tuple(f"{width} x {height}" for width, height in resolutions)
-        self.resolution_selector = OptionSelector(labels, (575, 158, 450, 60), screen.get_size())
-        self.fullscreen_checkbox = Checkbox("", (575, 237, 450, 60), screen.get_size())
-        self.music_slider = Slider((575, 316, 450, 60), screen.get_size(), step=0.05)
-        self.sfx_slider = Slider((575, 395, 450, 60), screen.get_size(), step=0.05)
-        self.language_selector = LanguageSelector((575, 478, 450, 64), screen.get_size())
-        self.back_button = Button("", (455, 575, 370, 64), screen.get_size())
+        self.resolution_selector = OptionSelector(labels, _RESOLUTION_RECT, screen.get_size())
+        self.fullscreen_checkbox = Checkbox("", _FULLSCREEN_RECT, screen.get_size())
+        self.music_slider = Slider(_MUSIC_RECT, screen.get_size(), step=0.05)
+        self.sfx_slider = Slider(_SFX_RECT, screen.get_size(), step=0.05)
+        self.language_selector = LanguageSelector(_LANGUAGE_RECT, screen.get_size())
+        self.back_button = Button("", _BACK_RECT, screen.get_size())
         self.controls: tuple[
             OptionSelector | Checkbox | Slider | LanguageSelector | Button, ...
         ] = (
@@ -150,7 +177,7 @@ class SettingsScreen:
         self.artwork.draw(self.screen)
         layout = ScreenLayout(self.screen.get_size())
 
-        panel = pygame.Rect(layout.scale_ui_rect((175, 48, 930, 634)))
+        panel = pygame.Rect(layout.scale_ui_rect(_SETTINGS_PANEL_RECT))
         pygame.draw.rect(
             self.screen, SCREEN_PANEL_COLOR, panel, border_radius=SCREEN_PANEL_BORDER_RADIUS
         )
@@ -163,26 +190,26 @@ class SettingsScreen:
         )
 
         title = self._title_font.render(self.localizer.text("settings.title"), True, ACCENT_COLOR)
-        _, title_y, _, _ = layout.scale_ui_rect((640, 108, 1, 1))
+        _, title_y, _, _ = layout.scale_ui_rect((*_SETTINGS_TITLE_POINT, 1, 1))
         self.screen.blit(title, title.get_rect(center=(self.screen.get_width() // 2, title_y)))
 
-        for key, y in (
-            ("settings.resolution", 188),
-            ("settings.display_mode", 267),
-            ("settings.music", 346),
-            ("settings.sfx", 425),
-            ("settings.language", 510),
-        ):
-            self._draw_label(self.localizer.text(key), 240, y)
+        for key, reference_rect in _SETTINGS_FIELD_LABELS:
+            self._draw_label(
+                self.localizer.text(key), _SETTINGS_LABEL_X, _reference_center_y(reference_rect)
+            )
 
         for control in self.controls:
             control.draw(self.screen)
 
-        self._draw_label(f"{self.music_slider.value:.0%}", 1038, 346)
-        self._draw_label(f"{self.sfx_slider.value:.0%}", 1038, 425)
+        self._draw_label(
+            f"{self.music_slider.value:.0%}", _SETTINGS_VALUE_X, _reference_center_y(_MUSIC_RECT)
+        )
+        self._draw_label(
+            f"{self.sfx_slider.value:.0%}", _SETTINGS_VALUE_X, _reference_center_y(_SFX_RECT)
+        )
 
         hint = self.message or self.localizer.text("settings.hint")
         color = SETTINGS_FEEDBACK_COLOR if self.message else MUTED_COLOR
         image = self._hint_font.render(hint, True, color)
-        _, hint_y, _, _ = layout.scale_ui_rect((640, 663, 1, 1))
+        _, hint_y, _, _ = layout.scale_ui_rect((*_SETTINGS_HINT_POINT, 1, 1))
         self.screen.blit(image, image.get_rect(center=(self.screen.get_width() // 2, hint_y)))

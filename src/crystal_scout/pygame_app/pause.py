@@ -26,12 +26,19 @@ class PauseAction(StrEnum):
     MENU = "menu"
 
 
+# All positions use the 1280 x 720 reference canvas; ScreenLayout scales them.
+_PAUSE_PANEL_RECT = (340, 145, 600, 510)
+_PAUSE_RESUME_RECT = (430, 342, 420, 70)
+_PAUSE_SETTINGS_RECT = (430, 435, 420, 70)
+_PAUSE_MENU_RECT = (430, 528, 420, 70)
+
+
 class PauseScreen:
     def __init__(self, screen: pygame.Surface, localizer: Localizer | None = None) -> None:
         self.localizer = localizer or Localizer()
-        self.resume_button = Button("", (430, 342, 420, 70), screen.get_size())
-        self.settings_button = Button("", (430, 435, 420, 70), screen.get_size())
-        self.menu_button = Button("", (430, 528, 420, 70), screen.get_size())
+        self.resume_button = Button("", _PAUSE_RESUME_RECT, screen.get_size())
+        self.settings_button = Button("", _PAUSE_SETTINGS_RECT, screen.get_size())
+        self.menu_button = Button("", _PAUSE_MENU_RECT, screen.get_size())
 
         self.buttons = (self.resume_button, self.settings_button, self.menu_button)
         self._actions = (PauseAction.RESUME, PauseAction.SETTINGS, PauseAction.MENU)
@@ -91,7 +98,7 @@ class PauseScreen:
     def draw(self) -> None:
         self.screen.blit(self._shade, (0, 0))
         layout = ScreenLayout(self.screen.get_size())
-        panel = pygame.Rect(layout.scale_ui_rect((340, 145, 600, 510)))
+        panel = pygame.Rect(layout.scale_ui_rect(_PAUSE_PANEL_RECT))
         pygame.draw.rect(
             self.screen, SCREEN_PANEL_COLOR, panel, border_radius=SCREEN_PANEL_BORDER_RADIUS
         )

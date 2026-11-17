@@ -17,16 +17,23 @@ class MenuAction(StrEnum):
     QUIT = "quit"
 
 
+# All positions use the 1280 x 720 reference canvas; ScreenLayout scales them.
+_MENU_START_RECT = (440, 282, 400, 70)
+_MENU_INSTRUCTIONS_RECT = (440, 367, 400, 70)
+_MENU_SETTINGS_RECT = (440, 452, 400, 70)
+_MENU_QUIT_RECT = (440, 537, 400, 70)
+
+
 class MainMenuScreen:
     def __init__(self, screen: pygame.Surface, localizer: Localizer | None = None) -> None:
         self.localizer = localizer or Localizer()
         self.screen = screen
         self.artwork = MenuArtwork(screen.get_size())
 
-        self.start_button = Button("", (440, 282, 400, 70), screen.get_size())
-        self.instructions_button = Button("", (440, 367, 400, 70), screen.get_size())
-        self.settings_button = Button("", (440, 452, 400, 70), screen.get_size())
-        self.quit_button = Button("", (440, 537, 400, 70), screen.get_size())
+        self.start_button = Button("", _MENU_START_RECT, screen.get_size())
+        self.instructions_button = Button("", _MENU_INSTRUCTIONS_RECT, screen.get_size())
+        self.settings_button = Button("", _MENU_SETTINGS_RECT, screen.get_size())
+        self.quit_button = Button("", _MENU_QUIT_RECT, screen.get_size())
         self.buttons = (
             self.start_button,
             self.instructions_button,
