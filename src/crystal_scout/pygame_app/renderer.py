@@ -6,7 +6,15 @@ from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.model import GameState, GameStatus, LossReason
 from crystal_scout.pygame_app.assets import Assets
 from crystal_scout.pygame_app.config import (
+    CRYSTAL_ANIMATION_FPS,
+    CRYSTAL_ANIMATION_FRAME_COUNT,
+    DRONE_ANIMATION_FPS,
+    DRONE_ANIMATION_FRAME_COUNT,
+    GATE_ANIMATION_FPS,
+    GATE_ANIMATION_FRAME_COUNT,
     PLAYER_FLASH_RATE,
+    PLAYER_IDLE_ANIMATION_FPS,
+    PLAYER_IDLE_ANIMATION_FRAME_COUNT,
     RESULT_FONT_SIZE,
 )
 from crystal_scout.pygame_app.hud import Hud
@@ -53,7 +61,9 @@ class Renderer:
         self.screen.fill(BACKGROUND_COLOR)
         self._draw_floor()
 
-        gate_frame = self.assets.animation_frame(animation_time, 4, 4.0)
+        gate_frame = self.assets.animation_frame(
+            animation_time, GATE_ANIMATION_FRAME_COUNT, GATE_ANIMATION_FPS
+        )
         gate_name = f"gate_open_{gate_frame}" if state.gate_open else f"gate_closed_{gate_frame}"
         self.assets.blit(
             self.screen, gate_name, pygame.Rect(self.viewport.project_rect(state.gate))
@@ -62,7 +72,9 @@ class Renderer:
         for crystal in state.crystals:
             # Small per-crystal offsets stop a completely synchronized blinking effect.
             phase = crystal.rect.left * 0.17 + crystal.rect.top * 0.23
-            frame = self.assets.animation_frame(animation_time + phase, 6, 5.0)
+            frame = self.assets.animation_frame(
+                animation_time + phase, CRYSTAL_ANIMATION_FRAME_COUNT, CRYSTAL_ANIMATION_FPS
+            )
             self.assets.blit(
                 self.screen,
                 f"crystal_{frame}",
@@ -74,14 +86,18 @@ class Renderer:
 
         for drone in state.drones:
             orientation = "horizontal" if drone.axis is PatrolAxis.HORIZONTAL else "vertical"
-            frame = self.assets.animation_frame(animation_time, 6, 8.0)
+            frame = self.assets.animation_frame(
+                animation_time, DRONE_ANIMATION_FRAME_COUNT, DRONE_ANIMATION_FPS
+            )
             self.assets.blit(
                 self.screen,
                 f"drone_{orientation}_{frame}",
                 pygame.Rect(self.viewport.project_rect(drone.rect)),
             )
 
-        player_frame = self.assets.animation_frame(animation_time, 4, 3.0)
+        player_frame = self.assets.animation_frame(
+            animation_time, PLAYER_IDLE_ANIMATION_FRAME_COUNT, PLAYER_IDLE_ANIMATION_FPS
+        )
         player_rect = pygame.Rect(self.viewport.project_rect(state.player.rect))
         player_sprite = self.assets.scaled(f"player_idle_{player_frame}", player_rect.size)
         if (

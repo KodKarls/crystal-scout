@@ -129,6 +129,55 @@ def test_renderer_scales_world_for_widescreen_surface() -> None:
     assert surface.get_at((0, 0))[:3] == HUD_BACKGROUND_COLOR
 
 
+@pytest.mark.parametrize(
+    ("animation_time", "expected_frames"),
+    [
+        (0.0, (0, 0, 0, 0)),
+        (0.25, (1, 1, 2, 0)),
+        (0.5, (2, 2, 4, 1)),
+        (0.75, (3, 4, 0, 2)),
+        (1.0, (0, 5, 2, 3)),
+        (1.25, (1, 0, 4, 3)),
+        (1.5, (2, 1, 0, 0)),
+    ],
+)
+def test_renderer_preserves_sprite_animation_timing(
+    renderer: Renderer,
+    monkeypatch: pytest.MonkeyPatch,
+    animation_time: float,
+    expected_frames: tuple[int, int, int, int],
+) -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    sprite_names: list[str] = []
+    original_blit = renderer.assets.blit
+    original_scaled = renderer.assets.scaled
+
+    def capture_blit(screen: pygame.Surface, name: str, rect: pygame.Rect) -> None:
+        if name.startswith(("gate_", "crystal_", "drone_")):
+            sprite_names.append(name)
+        original_blit(screen, name, rect)
+
+    def capture_scaled(name: str, size: tuple[int, int]) -> pygame.Surface:
+        if name.startswith("player_idle_"):
+            sprite_names.append(name)
+        return original_scaled(name, size)
+
+    monkeypatch.setattr(renderer.assets, "blit", capture_blit)
+    monkeypatch.setattr(renderer.assets, "scaled", capture_scaled)
+
+    # Act
+    renderer.render(state, animation_time=animation_time)
+
+    # Assert
+    gate_frame, crystal_frame, drone_frame, player_frame = expected_frames
+    crystal_sprites = [name for name in sprite_names if name.startswith("crystal_")]
+    assert f"gate_closed_{gate_frame}" in sprite_names
+    assert crystal_sprites[0] == f"crystal_{crystal_frame}"
+    assert f"drone_horizontal_{drone_frame}" in sprite_names
+    assert f"player_idle_{player_frame}" in sprite_names
+
+
 def test_drone_animation_changes_presentation_not_world_state(renderer: Renderer) -> None:
     # Arrange
     state = create_game_state(DEFAULT_LEVEL)
