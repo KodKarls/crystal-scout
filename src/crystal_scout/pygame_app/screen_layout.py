@@ -38,6 +38,20 @@ class ScreenLayout:
 
         return 0, hud_height, screen_width, screen_height - hud_height
 
+    def scale_hud_rect(
+        self, reference_rect: tuple[int, int, int, int]
+    ) -> tuple[int, int, int, int]:
+        """Center HUD groups horizontally, but anchor their vertical origin to the top.
+
+        Other UI controls are centered in the reference canvas (including its
+        letterboxing). The HUD occupies a separate strip starting at screen y=0.
+        """
+
+        _, y, _, _ = reference_rect
+        left, _, width, height = self.scale_ui_rect(reference_rect)
+
+        return left, round(y * self.ui_scale), width, height
+
     @property
     def result_panel_rect(self) -> tuple[int, int, int, int]:
         world_left, world_top, world_width, world_height = self.world_rect

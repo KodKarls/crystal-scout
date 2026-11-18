@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import pygame
 import pytest
 
@@ -202,3 +204,109 @@ def test_hud_updates_translations_without_recreating_renderer(surface: pygame.Su
     assert "KOMNATA 1/1" in labels
     assert "CHAMBER 1/1" in labels
     assert "0 s" in labels
+
+
+@pytest.mark.parametrize("screen_size", [(1280, 720), (1920, 1080), (803, 611)])
+@pytest.mark.parametrize("language", ["pl", "en"])
+def test_localized_hud_text_stays_readable_inside_each_card(
+    screen_size: tuple[int, int], language: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    pygame.init()
+    surface = pygame.Surface(screen_size)
+    layout = ScreenLayout(screen_size)
+    hud = Hud(Localizer(language))
+    cards = [
+        pygame.Rect(layout.scale_hud_rect(rect))
+        for rect in (
+            (20, 8, 342, 64),
+            (372, 8, 166, 64),
+            (548, 8, 230, 64),
+            (788, 8, 208, 64),
+            (1006, 8, 254, 64),
+        )
+    ]
+    drawn_labels: list[tuple[str, str, pygame.Rect]] = []
+    real_draw_text = hud._draw_text
+
+    def capture_label(
+        screen: pygame.Surface,
+        text: str,
+        font: pygame.font.Font,
+        color: tuple[int, int, int],
+        position: tuple[int, int],
+        max_width: int,
+    ) -> None:
+        visible = hud._fit_text(text, font, max_width)
+        if visible:
+            drawn_labels.append((text, visible, pygame.Rect(position, font.size(visible))))
+        real_draw_text(screen, text, font, color, position, max_width)
+
+    monkeypatch.setattr(hud, "_draw_text", capture_label)
+
+    # Act
+    hud.draw(
+        surface,
+        layout,
+        score=120,
+        remaining_crystals=3,
+        total_crystals=6,
+        time_left=17.01,
+        energy=2,
+        level_name="Stacja zasilania",
+        level_number=2,
+        level_count=3,
+    )
+
+    # Assert
+    assert len(drawn_labels) == 10  # Two readable labels in each of five cards.
+    assert all(original == visible for original, visible, _ in drawn_labels)
+    assert all(any(card.contains(bounds) for card in cards) for _, _, bounds in drawn_labels)
+    assert all(pygame.Rect(layout.hud_rect).contains(card) for card in cards)
+    assert all(left.right < right.left for left, right in pairwise(cards))
+
+
+@pytest.mark.parametrize("screen_size", [(1280, 720), (1920, 1080), (803, 611)])
+def test_long_custom_chamber_name_is_ellipsized_inside_hud(
+    screen_size: tuple[int, int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    pygame.init()
+    surface = pygame.Surface(screen_size)
+    layout = ScreenLayout(screen_size)
+    hud = Hud(Localizer("pl"))
+    visible_texts: list[tuple[str, pygame.Rect]] = []
+    real_draw_text = hud._draw_text
+
+    def capture(
+        screen: pygame.Surface,
+        text: str,
+        font: pygame.font.Font,
+        color: tuple[int, int, int],
+        position: tuple[int, int],
+        max_width: int,
+    ) -> None:
+        visible = hud._fit_text(text, font, max_width)
+        if visible:
+            visible_texts.append((visible, pygame.Rect(position, font.size(visible))))
+        real_draw_text(screen, text, font, color, position, max_width)
+
+    monkeypatch.setattr(hud, "_draw_text", capture)
+
+    # Act
+    hud.draw(
+        surface,
+        layout,
+        score=10,
+        remaining_crystals=2,
+        total_crystals=3,
+        time_left=31.7,
+        energy=1,
+        level_name="Komnata o wyjątkowo bardzo bardzo długiej nazwie",
+    )
+
+    # Assert
+    chamber_text, chamber_bounds = visible_texts[1]
+    assert chamber_text.endswith("...")
+    assert chamber_bounds.right <= pygame.Rect(layout.scale_hud_rect((20, 8, 342, 64))).right
+    assert chamber_bounds.bottom <= layout.hud_rect[3]

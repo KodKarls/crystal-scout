@@ -195,3 +195,31 @@ def test_pause_screen_recalculates_hitboxes_after_resize() -> None:
     assert pause.screen is larger
     assert pause.resume_button.rect.size == (630, 105)
     assert selected is PauseAction.RESUME
+
+
+@pytest.mark.parametrize("screen_size", [(1280, 720), (1920, 1080), (803, 611)])
+@pytest.mark.parametrize("language", ["pl", "en"])
+def test_pause_overlay_covers_hud_and_keeps_buttons_below_it(
+    gameplay_game: Game, screen_size: tuple[int, int], language: str
+) -> None:
+    # Arrange
+    game = gameplay_game
+    game._bind_screen(pygame.Surface(screen_size))
+    game._apply_language(language)
+    game.draw()
+    before = game.screen.get_at((1, 1))[:3]
+    hud_bottom = game.renderer.layout.hud_rect[3]
+
+    # Act
+    press_key(game, pygame.K_p)
+    game.draw()
+    paused_color = game.screen.get_at((1, 1))[:3]
+    buttons = game.pause_screen.buttons
+
+    # Assert
+    assert game.screen_manager.current is ScreenId.PAUSED
+    assert game.localizer.language == language
+    assert game.pause_screen.resume_button.label == game.localizer.text("pause.resume")
+    assert sum(paused_color) < sum(before)
+    assert all(button.rect.top >= hud_bottom for button in buttons)
+    assert all(button.rect.bottom <= screen_size[1] for button in buttons)

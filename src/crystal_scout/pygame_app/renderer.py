@@ -39,6 +39,7 @@ class Renderer:
         self.viewport = WorldViewport(self.layout.world_rect)
         self._result_font_size = RESULT_FONT_SIZE
         self._result_font = pygame.font.Font(None, self._result_font_size)
+        self._result_font_key: tuple[str, int, int, int] | None = None
 
     def resize(self, screen: pygame.Surface) -> None:
         self.screen = screen
@@ -176,10 +177,24 @@ class Renderer:
         else:
             message = self.localizer.text("result.lost")
 
-        font_size = max(1, round(RESULT_FONT_SIZE * self.layout.ui_scale))
-        if font_size != self._result_font_size:
+        scale = self.layout.ui_scale
+        preferred_size = max(1, round(RESULT_FONT_SIZE * scale))
+        available_width = max(1, panel.width - 2 * max(1, round(24 * scale)))
+        available_height = max(1, panel.height - 2 * max(1, round(14 * scale)))
+        font_key = (message, preferred_size, available_width, available_height)
+        if self._result_font_key != font_key:
+            # Longer English/Polish messages must stay inside the world overlay.
+            # Cache the fitted font: terminal screens are drawn every frame.
+            font_size = preferred_size
+            font = pygame.font.Font(None, font_size)
+            while font_size > 1 and (
+                font.size(message)[0] > available_width or font.get_height() > available_height
+            ):
+                font_size -= 1
+                font = pygame.font.Font(None, font_size)
             self._result_font_size = font_size
-            self._result_font = pygame.font.Font(None, font_size)
+            self._result_font = font
+            self._result_font_key = font_key
 
         image = self._result_font.render(message, True, RESULT_TEXT_COLOR)
         rect = image.get_rect(center=panel.center)

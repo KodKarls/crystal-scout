@@ -45,6 +45,27 @@ class Hud:
         self._chamber_font = pygame.font.Font(None, max(1, round(25 * scale)))
 
     @staticmethod
+    def _fit_text(text: str, font: pygame.font.Font, max_width: int) -> str:
+        if max_width <= 0:
+            return ""
+        if font.size(text)[0] <= max_width:
+            return text
+
+        folding_up = "..."
+        if font.size(folding_up)[0] > max_width:
+            return ""
+
+        low, high = 0, len(text)
+        while low < high:
+            middle = (low + high + 1) // 2
+            if font.size(text[:middle] + folding_up)[0] <= max_width:
+                low = middle
+            else:
+                high = middle - 1
+
+        return text[:low] + folding_up
+
+    @staticmethod
     def _draw_text(
         screen: pygame.Surface,
         text: str,
@@ -53,24 +74,11 @@ class Hud:
         position: tuple[int, int],
         max_width: int,
     ) -> None:
-        """Ellipsize long custom chamber names rather than spill into the next group."""
+        """Render only glyphs that can fit inside their HUD segment."""
 
-        if max_width <= 0:
-            return
-        if font.size(text)[0] > max_width:
-            folding_up = "..."
-            if font.size(folding_up)[0] > max_width:
-                return
-            low, high = 0, len(text)
-            while low < high:
-                middle = (low + high + 1) // 2
-                if font.size(text[:middle] + folding_up)[0] <= max_width:
-                    low = middle
-                else:
-                    high = middle - 1
-            text = text[:low] + folding_up
-
-        screen.blit(font.render(text, True, color), position)
+        visible = Hud._fit_text(text, font, max_width)
+        if visible:
+            screen.blit(font.render(visible, True, color), position)
 
     def draw(
         self,
@@ -89,13 +97,7 @@ class Hud:
         pygame.draw.rect(screen, HUD_BACKGROUND_COLOR, hud_rect)
         self._update_fonts(layout.ui_scale)
 
-        groups = []
-        for reference_rect in _HUD_GROUPS:
-            group = pygame.Rect(layout.scale_ui_rect(reference_rect))
-            # scale_ui_rect centers other UI on letterboxed displays, but the HUD
-            # is anchored to y=0. Keep its cards inside layout.hud_rect.
-            group.top = hud_rect.top + round(reference_rect[1] * layout.ui_scale)
-            groups.append(group)
+        groups = [pygame.Rect(layout.scale_hud_rect(rect)) for rect in _HUD_GROUPS]
         inset = max(1, round(14 * layout.ui_scale))
         upper_offset = round(9 * layout.ui_scale)
         lower_offset = round(30 * layout.ui_scale)

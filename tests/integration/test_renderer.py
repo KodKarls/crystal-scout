@@ -3,8 +3,9 @@ import pytest
 
 from crystal_scout.gameplay.geometry import Rect
 from crystal_scout.gameplay.level import DEFAULT_LEVEL, create_game_state
-from crystal_scout.gameplay.model import GameStatus
+from crystal_scout.gameplay.model import GameStatus, LossReason
 from crystal_scout.pygame_app.display import DEFAULT_WINDOW_SIZE
+from crystal_scout.pygame_app.localization import Localizer
 from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.pygame_app.theme import HUD_BACKGROUND_COLOR, RESULT_PANEL_COLOR
 
@@ -291,3 +292,79 @@ def test_adjacent_walls_project_to_identical_shared_pixel_boundary(
     assert first_wall_tiles[-1].right == rects[0].left
     assert first_wall_tiles[-1].top == rects[0].top
     assert first_wall_tiles[-1].bottom == rects[0].bottom
+
+
+@pytest.mark.parametrize("screen_size", [(1280, 720), (1920, 1080), (803, 611)])
+@pytest.mark.parametrize("language", ["pl", "en"])
+@pytest.mark.parametrize(
+    ("status", "reason", "message_key"),
+    [
+        (GameStatus.LEVEL_COMPLETE, None, "result.complete"),
+        (GameStatus.WON, None, "result.won"),
+        (GameStatus.LOST, None, "result.lost"),
+        (GameStatus.LOST, LossReason.TIME_EXPIRED, "result.time_expired"),
+        (GameStatus.LOST, LossReason.ENERGY_DEPLETED, "result.no_energy"),
+    ],
+)
+def test_localized_result_overlay_fits_and_does_not_cover_hud(
+    screen_size: tuple[int, int],
+    language: str,
+    status: GameStatus,
+    reason: LossReason | None,
+    message_key: str,
+) -> None:
+    # Arrange
+    pygame.init()
+    surface = pygame.Surface(screen_size)
+    localizer = Localizer(language)
+    renderer = Renderer(surface, localizer)
+    state = create_game_state(DEFAULT_LEVEL)
+    renderer.render(state, animation_time=0.0)
+    hud_rect = pygame.Rect(renderer.layout.hud_rect)
+    original_hud = pygame.image.tobytes(surface.subsurface(hud_rect), "RGB")
+    state.status = status
+    state.loss_reason = reason
+
+    # Act
+    renderer.render(state, animation_time=0.0)
+    overlay = pygame.Rect(renderer.layout.result_panel_rect)
+    current_hud = pygame.image.tobytes(surface.subsurface(hud_rect), "RGB")
+    message = localizer.text(message_key)
+    scale = renderer.layout.ui_scale
+    horizontal_padding = max(1, round(24 * scale))
+    vertical_padding = max(1, round(14 * scale))
+
+    # Assert
+    assert renderer.layout.world_rect[1] <= overlay.top
+    assert not overlay.colliderect(hud_rect)
+    assert current_hud == original_hud
+    assert renderer._result_font.size(message)[0] <= overlay.width - 2 * horizontal_padding
+    assert renderer._result_font.get_height() <= overlay.height - 2 * vertical_padding
+    assert renderer._result_font_size <= round(42 * scale)
+
+
+@pytest.mark.parametrize("screen_size", [(1280, 720), (1920, 1080), (803, 611)])
+def test_result_overlay_font_adapts_to_language_without_recreating_renderer(
+    screen_size: tuple[int, int],
+) -> None:
+    # Arrange
+    pygame.init()
+    localizer = Localizer("en")
+    renderer = Renderer(pygame.Surface(screen_size), localizer)
+    state = create_game_state(DEFAULT_LEVEL)
+    state.status = GameStatus.LEVEL_COMPLETE
+
+    # Act
+    renderer.render(state, animation_time=0.0)
+    en_width = renderer._result_font.size(localizer.text("result.complete"))[0]
+    localizer.set_language("pl")
+    renderer.render(state, animation_time=0.0)
+    pl_width = renderer._result_font.size(localizer.text("result.complete"))[0]
+    panel_width = renderer.layout.result_panel_rect[2]
+    inset = max(1, round(24 * renderer.layout.ui_scale))
+
+    # Assert
+    assert en_width <= panel_width - 2 * inset
+    assert pl_width <= panel_width - 2 * inset
+    assert renderer._result_font_key is not None
+    assert renderer._result_font_key[0] == localizer.text("result.complete")

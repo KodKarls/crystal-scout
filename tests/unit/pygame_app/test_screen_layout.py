@@ -81,3 +81,51 @@ def test_scale_ui_rect_centers_controls_without_stretching(
 
     # Assert
     assert actual == expected
+
+
+@pytest.mark.parametrize(
+    ("screen_size", "expected"),
+    [
+        ((1280, 720), (20, 8, 342, 64)),
+        ((1920, 1080), (30, 12, 513, 96)),
+        ((803, 611), (13, 5, 215, 40)),
+        ((2560, 1080), (350, 12, 513, 96)),
+    ],
+)
+def test_hud_rect_anchors_to_top_without_changing_centered_controls(
+    screen_size: tuple[int, int], expected: tuple[int, int, int, int]
+) -> None:
+    # Arrange
+    layout = ScreenLayout(screen_size)
+    reference_card = (20, 8, 342, 64)
+    centered_before = layout.scale_ui_rect(reference_card)
+
+    # Act
+    hud_card = layout.scale_hud_rect(reference_card)
+    centered_after = layout.scale_ui_rect(reference_card)
+
+    # Assert
+    assert hud_card == expected
+    assert hud_card[0] == centered_before[0]
+    assert hud_card[2:] == centered_before[2:]
+    assert hud_card[1] + hud_card[3] <= layout.hud_rect[3]
+    assert centered_after == centered_before
+
+
+@pytest.mark.parametrize("screen_size", [(1280, 720), (1920, 1080), (803, 611), (2560, 1080)])
+def test_world_result_panel_never_intersects_hud(
+    screen_size: tuple[int, int],
+) -> None:
+    # Arrange
+    layout = ScreenLayout(screen_size)
+    panel_left, panel_top, panel_width, panel_height = layout.result_panel_rect
+    world_left, world_top, world_width, world_height = layout.world_rect
+
+    # Act
+    panel_right = panel_left + panel_width
+    panel_bottom = panel_top + panel_height
+
+    # Assert
+    assert panel_top >= layout.hud_rect[3]
+    assert world_left <= panel_left < panel_right <= world_left + world_width
+    assert world_top <= panel_top < panel_bottom <= world_top + world_height
