@@ -34,7 +34,7 @@ class Renderer:
         self.localizer = localizer or Localizer()
         self.screen = screen
         self.assets = Assets()
-        self.hud = Hud(self.localizer)
+        self.hud = Hud(self.localizer, self.assets)
         self.layout = ScreenLayout(screen.get_size())
         self.viewport = WorldViewport(self.layout.world_rect)
         self._result_font_size = RESULT_FONT_SIZE

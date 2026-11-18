@@ -76,7 +76,14 @@
     "display_unavailable": "This display mode is unavailable"
   },
   "hud": {
-    "status": "{level} ({number}/{count})   Crystals: {collected}/{total}   Score: {score}   Time: {time}s   Energy: {energy}"
+    "status": "{level} ({number}/{count})   Crystals: {collected}/{total}   Score: {score}   Time: {time}s   Energy: {energy}",
+    "chamber": "CHAMBER {number}/{count}",
+    "score": "SCORE",
+    "points": "{value} pts",
+    "crystals": "CRYSTALS",
+    "time": "TIME",
+    "seconds": "{value} s",
+    "energy": "ENERGY"
   },
   "result": {
     "complete": "Chamber complete! Enter - next chamber",

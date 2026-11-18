@@ -149,3 +149,19 @@ def test_non_text_level_translation_is_rejected() -> None:
 
     # Assert
     assert "Level name is not text" in str(error.value)
+
+
+def test_graphical_hud_labels_follow_the_selected_language() -> None:
+    # Arrange
+    localizer = Localizer("pl")
+    keys = ("chamber", "score", "points", "crystals", "time", "seconds", "energy")
+    values = {"number": 2, "count": 3, "value": 18}
+
+    # Act
+    polish = tuple(localizer.text(f"hud.{key}", **values) for key in keys)
+    localizer.set_language("en")
+    english = tuple(localizer.text(f"hud.{key}", **values) for key in keys)
+
+    # Assert
+    assert polish == ("KOMNATA 2/3", "WYNIK", "18 pkt", "KRYSZTAŁY", "CZAS", "18 s", "ENERGIA")
+    assert english == ("CHAMBER 2/3", "SCORE", "18 pts", "CRYSTALS", "TIME", "18 s", "ENERGY")

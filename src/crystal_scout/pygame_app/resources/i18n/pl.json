@@ -76,7 +76,14 @@
     "display_unavailable": "Ten tryb ekranu jest niedostępny"
   },
   "hud": {
-    "status": "{level} ({number}/{count})   Kryształy: {collected}/{total}   Punkty: {score}   Czas: {time} s   Energia: {energy}"
+    "status": "{level} ({number}/{count})   Kryształy: {collected}/{total}   Punkty: {score}   Czas: {time} s   Energia: {energy}",
+    "chamber": "KOMNATA {number}/{count}",
+    "score": "WYNIK",
+    "points": "{value} pkt",
+    "crystals": "KRYSZTAŁY",
+    "time": "CZAS",
+    "seconds": "{value} s",
+    "energy": "ENERGIA"
   },
   "result": {
     "complete": "Komnata ukończona! Enter - następna",
