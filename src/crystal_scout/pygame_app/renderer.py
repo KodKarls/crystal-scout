@@ -19,6 +19,7 @@ from crystal_scout.pygame_app.config import (
 )
 from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.pygame_app.localization import Localizer
+from crystal_scout.pygame_app.player_visual import Facing, PlayerVisualState
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
 from crystal_scout.pygame_app.theme import (
     BACKGROUND_COLOR,
@@ -35,6 +36,7 @@ class Renderer:
         self.screen = screen
         self.assets = Assets()
         self.hud = Hud(self.localizer, self.assets)
+        self._player_visual = PlayerVisualState()
         self.layout = ScreenLayout(screen.get_size())
         self.viewport = WorldViewport(self.layout.world_rect)
         self._result_font_size = RESULT_FONT_SIZE
@@ -101,6 +103,8 @@ class Renderer:
         )
         player_rect = pygame.Rect(self.viewport.project_rect(state.player.rect))
         player_sprite = self.assets.scaled(f"player_idle_{player_frame}", player_rect.size)
+        if self._player_visual.observe(state.player) is Facing.RIGHT:
+            player_sprite = pygame.transform.flip(player_sprite, True, False)
         if (
             state.player.is_invulnerable
             and int(state.player.invulnerability_time_left * PLAYER_FLASH_RATE) % 2 == 0

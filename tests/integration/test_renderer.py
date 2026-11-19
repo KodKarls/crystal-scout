@@ -1,7 +1,7 @@
 import pygame
 import pytest
 
-from crystal_scout.gameplay.geometry import Rect
+from crystal_scout.gameplay.geometry import Rect, Vec2
 from crystal_scout.gameplay.level import DEFAULT_LEVEL, create_game_state
 from crystal_scout.gameplay.model import GameStatus, LossReason
 from crystal_scout.pygame_app.display import DEFAULT_WINDOW_SIZE
@@ -19,6 +19,103 @@ def renderer() -> Renderer:
 
 def pixels(surface: pygame.Surface, rect: pygame.Rect) -> bytes:
     return pygame.image.tobytes(surface.subsurface(rect), "RGBA")
+
+
+def test_renderer_uses_native_sprite_when_moving_left_and_preserves_facing_when_still(
+    renderer: Renderer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    original_scaled = renderer.assets.scaled
+
+    def asymmetric_sprite(name: str, size: tuple[int, int]) -> pygame.Surface:
+        if not name.startswith("player_idle_"):
+            return original_scaled(name, size)
+        sprite = pygame.Surface(size)
+        sprite.fill((255, 40, 40))
+        sprite.fill((40, 40, 255), (size[0] // 2, 0, size[0], size[1]))
+        return sprite
+
+    monkeypatch.setattr(renderer.assets, "scaled", asymmetric_sprite)
+    renderer.render(state, animation_time=0.0)
+    initial_rect = pygame.Rect(renderer.viewport.project_rect(state.player.rect))
+    initial_left = renderer.screen.get_at((initial_rect.left + 2, initial_rect.centery))[:3]
+    initial_right = renderer.screen.get_at((initial_rect.right - 3, initial_rect.centery))[:3]
+
+    # Act
+    center = state.player.hitbox.center
+    state.player.set_hitbox_center(Vec2(center.x - 0.2, center.y))
+    renderer.render(state, animation_time=0.0)
+    player_rect = pygame.Rect(renderer.viewport.project_rect(state.player.rect))
+    left_pixel = renderer.screen.get_at((player_rect.left + 2, player_rect.centery))[:3]
+    right_pixel = renderer.screen.get_at((player_rect.right - 3, player_rect.centery))[:3]
+    renderer.render(state, animation_time=0.0)  # Stop: retain previous direction.
+
+    # Assert
+    assert initial_left == (40, 40, 255)  # Initial RIGHT is flipped.
+    assert initial_right == (255, 40, 40)
+    assert left_pixel == (255, 40, 40)  # LEFT uses the native image.
+    assert right_pixel == (40, 40, 255)
+    assert renderer.screen.get_at((player_rect.left + 2, player_rect.centery))[:3] == left_pixel
+    assert renderer.screen.get_at((player_rect.right - 3, player_rect.centery))[:3] == right_pixel
+
+
+def test_renderer_turns_right_and_resets_when_player_changes(
+    renderer: Renderer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    original_flip = pygame.transform.flip
+    flipped: list[tuple[bool, bool]] = []
+
+    def capture_flip(surface: pygame.Surface, flip_x: bool, flip_y: bool) -> pygame.Surface:
+        flipped.append((flip_x, flip_y))
+        return original_flip(surface, flip_x, flip_y)
+
+    monkeypatch.setattr(pygame.transform, "flip", capture_flip)
+    renderer.render(state, animation_time=0.0)
+    center = state.player.hitbox.center
+    state.player.set_hitbox_center(Vec2(center.x - 0.2, center.y))
+    renderer.render(state, animation_time=0.0)
+
+    # Act
+    state.player.set_hitbox_center(Vec2(center.x, center.y))
+    renderer.render(state, animation_time=0.0)
+    fresh_state = create_game_state(DEFAULT_LEVEL)
+    renderer.render(fresh_state, animation_time=0.0)
+
+    # Assert
+    # Initial RIGHT, then LEFT (native), then RIGHT and a freshly spawned RIGHT.
+    assert flipped == [(True, False), (True, False), (True, False)]
+    assert not hasattr(state.player, "facing")
+    assert not hasattr(fresh_state.player, "facing")
+
+
+def test_renderer_preserves_native_left_facing_during_invulnerability_flash(
+    renderer: Renderer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    flipped: list[bool] = []
+    original_flip = pygame.transform.flip
+
+    def capture_flip(surface: pygame.Surface, flip_x: bool, flip_y: bool) -> pygame.Surface:
+        flipped.append(flip_x)
+        return original_flip(surface, flip_x, flip_y)
+
+    monkeypatch.setattr(pygame.transform, "flip", capture_flip)
+    renderer.render(state, animation_time=0.0)
+    center = state.player.hitbox.center
+    state.player.set_hitbox_center(Vec2(center.x - 0.2, center.y))
+    state.player.invulnerability_time_left = 1.0
+
+    # Act
+    renderer.render(state, animation_time=0.0)
+    state.player.invulnerability_time_left = 0.0
+    renderer.render(state, animation_time=0.0)
+
+    # Assert
+    assert flipped == [True]
 
 
 def test_renderer_draws_world_entities_with_sprite_detail(renderer: Renderer) -> None:
