@@ -12,6 +12,7 @@ from crystal_scout.pygame_app.config import GAME_TITLE, SPLASH_DURATION_SECONDS
 from crystal_scout.pygame_app.display import DEFAULT_WINDOW_SIZE, DisplaySettings
 from crystal_scout.pygame_app.menu import MainMenuScreen
 from crystal_scout.pygame_app.pause import PauseScreen
+from crystal_scout.pygame_app.player_visual import Facing, PlayerAnimation
 from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.pygame_app.screens import ScreenId, ScreenManager
 from crystal_scout.pygame_app.splash import SplashScreen
@@ -367,3 +368,42 @@ def test_run_quits_pygame_after_normal_shutdown(game: Game) -> None:
 
     # Assert
     assert pygame.get_init() is False
+
+
+def test_restart_reinitialized_player_walk_animation(game: Game) -> None:
+    # Arrange
+    enter_game(game)
+    game.draw()
+    game.update(0.1, PlayerInput(-1, 0))
+    game.draw()
+    assert game.renderer._player_visual.animation is PlayerAnimation.WALK
+    game.state.status = GameStatus.LOST
+
+    # Act
+    press_key(game, pygame.K_r)
+    game.draw()
+
+    # Assert
+    assert game.renderer._player_visual.animation is PlayerAnimation.IDLE
+    assert game.renderer._player_visual.facing is Facing.RIGHT
+    assert game._animation_time == 0.0
+
+
+def test_next_level_reinitialized_visual_pose_and_facing(game: Game) -> None:
+    # Arrange
+    enter_game(game)
+    game.draw()
+    game.update(0.1, PlayerInput(-1, 0))
+    game.draw()
+    assert game.renderer._player_visual.animation is PlayerAnimation.WALK
+    game.state.status = GameStatus.LEVEL_COMPLETE
+
+    # Act
+    press_key(game, pygame.K_RETURN)
+    game.draw()
+
+    # Assert
+    assert game.campaign.level_index == 1
+    assert game.renderer._player_visual.animation is PlayerAnimation.IDLE
+    assert game.renderer._player_visual.facing is Facing.RIGHT
+    assert game._animation_time == 0.0

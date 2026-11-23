@@ -10,6 +10,7 @@ class Assets:
     def __init__(self) -> None:
         self._originals: dict[str, pygame.Surface] = {}
         self._scaled: dict[tuple[str, int, int], pygame.Surface] = {}
+        self._flipped: dict[tuple[str, int, int], pygame.Surface] = {}
 
     def image(self, name: str) -> pygame.Surface:
         """Return a cached RGBA sprite in its native resolution."""
@@ -39,6 +40,19 @@ class Assets:
             self._scaled[key] = pygame.transform.scale(self.image(name), size)
 
         return self._scaled[key]
+
+    def flipped(self, name: str, size: tuple[int, int]) -> pygame.Surface:
+        """Cache horizontal mirrors of already-scaled sprites (including walk frames)."""
+
+        width, height = size
+        if width <= 0 or height <= 0:
+            raise ValueError("Sprite dimensions must be positive")
+
+        key = (name, width, height)
+        if key not in self._flipped:
+            self._flipped[key] = pygame.transform.flip(self.scaled(name, size), True, False)
+
+        return self._flipped[key]
 
     def blit(self, screen: pygame.Surface, name: str, rect: pygame.Rect) -> None:
         if rect.width <= 0 or rect.height <= 0:

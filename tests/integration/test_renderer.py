@@ -6,6 +6,7 @@ from crystal_scout.gameplay.level import DEFAULT_LEVEL, create_game_state
 from crystal_scout.gameplay.model import GameStatus, LossReason
 from crystal_scout.pygame_app.display import DEFAULT_WINDOW_SIZE
 from crystal_scout.pygame_app.localization import Localizer
+from crystal_scout.pygame_app.player_visual import Facing, PlayerAnimation
 from crystal_scout.pygame_app.renderer import Renderer
 from crystal_scout.pygame_app.theme import HUD_BACKGROUND_COLOR, RESULT_PANEL_COLOR
 
@@ -29,7 +30,7 @@ def test_renderer_uses_native_sprite_when_moving_left_and_preserves_facing_when_
     original_scaled = renderer.assets.scaled
 
     def asymmetric_sprite(name: str, size: tuple[int, int]) -> pygame.Surface:
-        if not name.startswith("player_idle_"):
+        if not name.startswith("player_"):
             return original_scaled(name, size)
         sprite = pygame.Surface(size)
         sprite.fill((255, 40, 40))
@@ -86,7 +87,8 @@ def test_renderer_turns_right_and_resets_when_player_changes(
 
     # Assert
     # Initial RIGHT, then LEFT (native), then RIGHT and a freshly spawned RIGHT.
-    assert flipped == [(True, False), (True, False), (True, False)]
+    # Idle-0 and Walk-0 each need one mirrored surface; later repeats reuse cache.
+    assert flipped == [(True, False), (True, False)]
     assert not hasattr(state.player, "facing")
     assert not hasattr(fresh_state.player, "facing")
 
@@ -465,3 +467,118 @@ def test_result_overlay_font_adapts_to_language_without_recreating_renderer(
     assert pl_width <= panel_width - 2 * inset
     assert renderer._result_font_key is not None
     assert renderer._result_font_key[0] == localizer.text("result.complete")
+
+
+def test_renderer_chooses_walk_only_when_player_actually_moves(
+    renderer: Renderer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    names: list[str] = []
+    original_scaled = renderer.assets.scaled
+    original_flipped = renderer.assets.flipped
+
+    def track_scaled(name: str, size: tuple[int, int]) -> pygame.Surface:
+        if name.startswith("player_"):
+            names.append(name)
+        return original_scaled(name, size)
+
+    def track_flipped(name: str, size: tuple[int, int]) -> pygame.Surface:
+        if name.startswith("player_"):
+            names.append(name)
+        return original_flipped(name, size)
+
+    monkeypatch.setattr(renderer.assets, "scaled", track_scaled)
+    monkeypatch.setattr(renderer.assets, "flipped", track_flipped)
+    renderer.render(state, animation_time=0.0)
+
+    # Act
+    center = state.player.hitbox.center
+    state.player.set_hitbox_center(Vec2(center.x - 0.2, center.y))
+    renderer.render(state, animation_time=1.0)
+    center = state.player.hitbox.center
+    state.player.set_hitbox_center(Vec2(center.x - 0.2, center.y))
+    renderer.render(state, animation_time=1.2)
+    walk_animation = renderer._player_visual.animation
+    renderer.render(state, animation_time=1.4)  # No displacement, e.g. blocked by a wall.
+
+    # Assert
+    assert names[0] == "player_idle_0"
+    assert "player_walk_0" in names
+    assert "player_walk_1" in names
+    assert walk_animation is PlayerAnimation.WALK
+    assert names[-1] == "player_idle_0"
+    assert renderer._player_visual.facing is Facing.LEFT
+    assert renderer._player_visual.animation is PlayerAnimation.IDLE
+
+
+def test_renderer_vertical_movement_uses_walking_frames(renderer: Renderer) -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    renderer.render(state, animation_time=0.0)
+    start = state.player.hitbox.center
+
+    # Act
+    state.player.set_hitbox_center(Vec2(start.x, start.y + 0.2))
+    renderer.render(state, animation_time=0.1)
+
+    # Assert
+    assert renderer._player_visual.animation is PlayerAnimation.WALK
+    assert renderer._player_visual.facing is Facing.RIGHT
+
+
+def test_renderer_pause_freezes_walk_pose_and_resumes_in_sync(
+    renderer: Renderer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    names: list[str] = []
+    original_scaled = renderer.assets.scaled
+    original_flipped = renderer.assets.flipped
+
+    def track_scaled(name: str, size: tuple[int, int]) -> pygame.Surface:
+        if name.startswith("player_"):
+            names.append(name)
+        return original_scaled(name, size)
+
+    def track_flipped(name: str, size: tuple[int, int]) -> pygame.Surface:
+        if name.startswith("player_"):
+            names.append(name)
+        return original_flipped(name, size)
+
+    monkeypatch.setattr(renderer.assets, "scaled", track_scaled)
+    monkeypatch.setattr(renderer.assets, "flipped", track_flipped)
+    renderer.render(state, animation_time=0.0)
+    center = state.player.hitbox.center
+    state.player.set_hitbox_center(Vec2(center.x - 0.2, center.y))
+    renderer.render(state, animation_time=0.25)
+    names.clear()
+
+    # Act
+    renderer.render(state, animation_time=0.25, paused=True)
+    renderer.render(state, animation_time=0.25, paused=True)
+    frozen = names.copy()
+    renderer.render(state, animation_time=0.25)
+
+    # Assert
+    assert frozen == ["player_walk_0", "player_walk_0"]
+    assert names[-1] == "player_idle_0"  # Now stationary, after resuming.
+    assert renderer._player_visual.facing is Facing.LEFT
+
+
+def test_renderer_new_player_returns_to_idle_after_previous_walk(renderer: Renderer) -> None:
+    # Arrange
+    state = create_game_state(DEFAULT_LEVEL)
+    renderer.render(state, animation_time=0.0)
+    start = state.player.hitbox.center
+    state.player.set_hitbox_center(Vec2(start.x - 0.2, start.y))
+    renderer.render(state, animation_time=0.2)
+    new_state = create_game_state(DEFAULT_LEVEL)
+
+    # Act
+    renderer.render(new_state, animation_time=1.0)
+
+    # Assert
+    assert renderer._player_visual.animation is PlayerAnimation.IDLE
+    assert renderer._player_visual.facing is Facing.RIGHT
+    assert not hasattr(state.player, "animation")

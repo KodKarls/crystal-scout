@@ -15,11 +15,13 @@ from crystal_scout.pygame_app.config import (
     PLAYER_FLASH_RATE,
     PLAYER_IDLE_ANIMATION_FPS,
     PLAYER_IDLE_ANIMATION_FRAME_COUNT,
+    PLAYER_WALK_ANIMATION_FPS,
+    PLAYER_WALK_ANIMATION_FRAME_COUNT,
     RESULT_FONT_SIZE,
 )
 from crystal_scout.pygame_app.hud import Hud
 from crystal_scout.pygame_app.localization import Localizer
-from crystal_scout.pygame_app.player_visual import Facing, PlayerVisualState
+from crystal_scout.pygame_app.player_visual import Facing, PlayerAnimation, PlayerVisualState
 from crystal_scout.pygame_app.screen_layout import ScreenLayout
 from crystal_scout.pygame_app.theme import (
     BACKGROUND_COLOR,
@@ -55,6 +57,7 @@ class Renderer:
         level_number: int = 1,
         level_count: int = 1,
         animation_time: float | None = None,
+        paused: bool = False,
     ) -> None:
         """Draw one frame; animation_time allows deterministic rendering in tests."""
 
@@ -98,13 +101,28 @@ class Renderer:
                 pygame.Rect(self.viewport.project_rect(drone.rect)),
             )
 
-        player_frame = self.assets.animation_frame(
-            animation_time, PLAYER_IDLE_ANIMATION_FRAME_COUNT, PLAYER_IDLE_ANIMATION_FPS
-        )
+        # During pause, keep the last pose and do not consume the movement delta.
+        if not paused:
+            self._player_visual.observe(state.player, animation_time)
+
+        if self._player_visual.animation is PlayerAnimation.WALK:
+            player_frame = self.assets.animation_frame(
+                self._player_visual.walk_elapsed(animation_time),
+                PLAYER_WALK_ANIMATION_FRAME_COUNT,
+                PLAYER_WALK_ANIMATION_FPS,
+            )
+            player_name = f"player_walk_{player_frame}"
+        else:
+            player_frame = self.assets.animation_frame(
+                animation_time, PLAYER_IDLE_ANIMATION_FRAME_COUNT, PLAYER_IDLE_ANIMATION_FPS
+            )
+            player_name = f"player_idle_{player_frame}"
+
         player_rect = pygame.Rect(self.viewport.project_rect(state.player.rect))
-        player_sprite = self.assets.scaled(f"player_idle_{player_frame}", player_rect.size)
-        if self._player_visual.observe(state.player) is Facing.RIGHT:
-            player_sprite = pygame.transform.flip(player_sprite, True, False)
+        if self._player_visual.facing is Facing.RIGHT:
+            player_sprite = self.assets.flipped(player_name, player_rect.size)
+        else:
+            player_sprite = self.assets.scaled(player_name, player_rect.size)
         if (
             state.player.is_invulnerable
             and int(state.player.invulnerability_time_left * PLAYER_FLASH_RATE) % 2 == 0

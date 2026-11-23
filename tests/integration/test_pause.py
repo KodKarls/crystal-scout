@@ -70,11 +70,15 @@ def test_paused_world_uses_frozen_animation_time(
     # Arrange
     game = gameplay_game
     times: list[float | None] = []
+    paused_values: list[bool] = []
 
     def capture_render(*_args: object, **kwargs: object) -> None:
         value = kwargs.get("animation_time")
         assert isinstance(value, float)
         times.append(value)
+        paused = kwargs.get("paused")
+        assert isinstance(paused, bool)
+        paused_values.append(paused)
 
     monkeypatch.setattr(game.renderer, "render", capture_render)
     game.update(0.25, PlayerInput())
@@ -90,6 +94,7 @@ def test_paused_world_uses_frozen_animation_time(
 
     # Assert
     assert times == pytest.approx([0.25, 0.25, 0.5])
+    assert paused_values == [True, True, False]
 
 
 def test_pause_overlay_darkens_gameplay(gameplay_game: Game) -> None:

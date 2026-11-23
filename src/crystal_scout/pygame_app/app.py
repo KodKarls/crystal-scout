@@ -273,6 +273,7 @@ class Game:
             }:
                 self.start_new_game()
             elif key == pygame.K_RETURN and self.campaign.advance():
+                self._animation_time = 0.0
                 self.audio.start_music(music_track_for_level(self.campaign.level_index))
 
     def _dispatch_screen_event(self, screen: ScreenId, event: pygame.event.Event) -> None:
@@ -353,6 +354,7 @@ class Game:
                 level_number=self.campaign.level_number,
                 level_count=self.campaign.level_count,
                 animation_time=self._animation_time,
+                paused=screen is ScreenId.PAUSED,
             )
             if screen is ScreenId.PAUSED:
                 self.pause_screen.draw()
