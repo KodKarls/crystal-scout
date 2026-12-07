@@ -11,6 +11,11 @@ dependencies = [
 [project.scripts]
 crystal-scout = "crystal_scout.main:main"
 
+[project.urls]
+Homepage = "https://github.com/KodKarls/crystal-scout"
+Repository = "https://github.com/KodKarls/crystal-scout"
+Issues = "https://github.com/KodKarls/crystal-scout/issues"
+
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13"]
 build-backend = "uv_build"
