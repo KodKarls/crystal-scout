@@ -1,244 +1,177 @@
-# Crystal Scout
+# 💎 Crystal Scout - Kryształowy Zwiadowca
 
-Projekt edukacyjny gry wykonanej z użyciem **Pythona 3.12** i **Pygame**.
+[![Polski](docs/media/flags/pl-active.png "Polski — aktualny język")](README.md) [![English](docs/media/flags/gb.png "English")](README.en.md)
 
-Celem repozytorium jest nie tylko rozwijanie samej gry, ale również utrzymanie czytelnej struktury projektu, automatycznych testów i podstawowych narzędzi kontroli jakości.
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Pygame 2.6.1](https://img.shields.io/badge/Pygame-2.6.1-237B63)
+![uv](https://img.shields.io/badge/uv-package%20manager-DE5FE9?logo=uv&logoColor=white)
+![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-526D82)
+![MIT](https://img.shields.io/badge/license-MIT-2A9D70)
 
-## Wymagania
+**Zbieraj kryształy. Unikaj dronów. Dotrzyj do wyjścia, zanim skończy się czas.**
 
-- `uv`
-- Python `>=3.12,<3.13`
+Crystal Scout to edukacyjna gra 2D w stylistyce science fiction, stworzona w Pythonie z wykorzystaniem Pygame. Projekt łączy prostą rozgrywkę zręcznościową z praktycznym podejściem do architektury, automatycznego testowania i dystrybucji aplikacji.
 
-Projekt korzysta z `uv` do zarządzania środowiskiem, zależnościami oraz uruchamiania narzędzi developerskich.
+![Crystal Scout — rozgrywka w pierwszej komnacie](docs/media/gameplay.png)
 
-Nie ma potrzeby ręcznego tworzenia ani aktywowania środowiska `venv`. `uv` utworzy i będzie zarządzał lokalnym środowiskiem `.venv`.
+*Rozgrywka: licznik czasu, wynik, energia, kryształy i patrolujący dron.*
 
-## Pierwsze uruchomienie
+## 🎮 Rozgrywka
 
-Po sklonowaniu lub rozpakowaniu projektu uruchom w jego głównym katalogu:
+Przemierz trzy komnaty stacji: Sektor wydobywczy, Stację zasilania i Rdzeń stacji. Zbierz wszystkie kryształy w każdej komnacie, aby otworzyć bramę wyjściową. Unikaj dronów i pilnuj czasu oraz energii.
+
+- 18 kryształów w kampanii, po 10 punktów za każdy (łącznie 180 punktów).
+- Trzy punkty energii na komnatę i 1,5 sekundy odporności po trafieniu.
+- Animowana grafika, muzyka i efekty dźwiękowe.
+- Menu, instrukcja, pauza, ustawienia obrazu i dźwięku oraz interfejs PL / EN-GB.
+
+| Działanie | Sterowanie |
+| --- | --- |
+| Ruch | `W` `A` `S` `D` |
+| Pauza / wznowienie | `P` lub `Esc` |
+| Następna komnata | `Enter` po ukończeniu poziomu |
+| Nowa gra | `R` po wygranej lub przegranej |
+| Obsługa menu | Strzałki, `Enter` lub mysz |
+
+## 📥 Pobranie projektu
+
+**Opcja 1 - Git** (wymaga zainstalowanego Gita i dostępu do repozytorium):
+
+```bash
+git clone https://github.com/KodKarls/crystal-scout.git
+cd crystal-scout
+```
+
+**Opcja 2 - ZIP:** [pobierz archiwum kodu źródłowego z GitHuba](https://github.com/KodKarls/crystal-scout/archive/refs/heads/main.zip) i rozpakuj je.
+
+W obu przypadkach dalsze polecenia wykonuj w głównym katalogu projektu, obok `pyproject.toml` i `uv.lock`.
+
+## 🚀 Instalacja i uruchomienie
+
+### 1. Zainstaluj uv
+
+Projekt wykorzystuje [uv](https://docs.astral.sh/uv/) do instalacji Pythona, zarządzania zależnościami, środowiskiem wirtualnym, uruchamiania narzędzi i budowania paczek. Wymagana wersja Pythona to **3.12.x**, a biblioteka graficzna to **Pygame 2.6.1**.
+
+**Windows (PowerShell):**
 
 ```powershell
-uv sync --all-groups
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+**Linux / macOS (terminal):**
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Inne metody i opis instalatora: [oficjalna dokumentacja uv](https://docs.astral.sh/uv/getting-started/installation/). Po instalacji otwórz nowy terminal i sprawdź:
+
+```bash
+uv --version
+```
+
+### 2. Przygotuj środowisko
+
+```bash
+uv python install 3.12
+uv sync --locked --no-dev
+```
+
+`uv` tworzy lokalne środowisko `.venv` i instaluje zależności zgodnie z `uv.lock`. Opcja `--locked` zapobiega niejawnej zmianie pliku blokady, a `--no-dev` pomija narzędzia programistyczne. Nie trzeba ręcznie tworzyć ani aktywować środowiska lub instalować Pythona osobnym instalatorem.
+
+### 3. Uruchom grę
+
+```bash
+uv run --locked --no-dev crystal-scout
+```
+
+Alternatywnie, jako moduł Pythona:
+
+```bash
+uv run --locked --no-dev python -m crystal_scout
+```
+
+W menu **Ustawienia** możesz zmienić rozdzielczość, włączyć pełny ekran, ustawić głośność muzyki i efektów oraz wybrać język za pomocą flag PL / EN.
+
+## 📦 Budowanie projektu
+
+Projekt obsługuje dwa rodzaje artefaktów: standardową paczkę Pythona oraz aplikację wykonywalną. Oba polecenia uruchamiaj w głównym katalogu projektu po przygotowaniu środowiska.
+
+### Aplikacja Windows (.exe)
+
+Na komputerze z systemem Windows uruchom w PowerShell:
+
+```powershell
+uv run --locked --no-dev --group build python scripts/build_executable.py
+```
+
+Skrypt korzysta z **PyInstaller**, dołącza zasoby gry i buduje aplikację w trybie `--windowed --onedir`. Gotowy program uruchomisz poleceniem:
+
+```powershell
+.\dist\CrystalScout\CrystalScout.exe
+```
+
+**Ważne:** do udostępnienia gry spakuj cały katalog `dist/CrystalScout/`, nie sam plik EXE. Zawiera on pliki niezbędne do uruchomienia gry na komputerze bez zainstalowanego Pythona i uv. PyInstaller buduje dla bieżącego systemu operacyjnego, dlatego wersję Windows należy przygotować na Windows.
+
+### Paczka Pythona (wheel / sdist)
+
+```bash
+uv build
+```
+
+Standardowe artefakty dystrybucyjne `.whl` i `.tar.gz` trafią do `dist/`. Nie są one samodzielnymi aplikacjami EXE.
+
+## 🧪 Rozwój, testy i jakość kodu
+
+Zainstaluj wszystkie grupy zależności, jeśli chcesz rozwijać projekt, uruchamiać testy lub wykonywać audyt:
+
+```bash
+uv sync --locked --all-groups
+```
+
+| Polecenie | Zastosowanie |
+| --- | --- |
+| `uv run pytest` | Testy automatyczne i pomiar pokrycia |
+| `uv run ruff check .` | Analiza jakości kodu |
+| `uv run ruff format --check .` | Sprawdzenie formatowania |
+| `uv run mypy` | Statyczna kontrola typów |
+| `uv run --group audit pip-audit` | Audyt zależności pod kątem znanych podatności |
+
+Testy obejmują reguły gry (`tests/unit/`), integrację z Pygame (`tests/integration/`) i scenariusze całych komnat (`tests/acceptance/`). Minimalne wymagane pokrycie wynosi 80%; pomiar uwzględnia również rozgałęzienia kodu (branch coverage).
+
+W kopii sklonowanej przez Git możesz dodatkowo włączyć automatyczne kontrole przed commitem:
+
+```bash
 uv run pre-commit install
-```
-
-Pierwsze polecenie synchronizuje środowisko zgodnie z `pyproject.toml` i `uv.lock`.
-
-Drugie instaluje hooki Git używane przez projekt.
-
-Wersję Pythona używaną przez środowisko można sprawdzić poleceniem:
-
-```powershell
-uv run python --version
-```
-
-## Uruchamianie gry
-
-Grę można uruchomić przez zdefiniowany entry point:
-
-```powershell
-uv run crystal-scout
-```
-
-Alternatywnie pakiet można uruchomić jako moduł:
-
-```powershell
-uv run python -m crystal_scout
-```
-
-## Język interfejsu (PL / EN-GB)
-
-W menu **Ustawienia** wybierz flagę Polski lub Wielkiej Brytanii. Możesz kliknąć flagę
-myszą albo zaznaczyć wiersz **Język / Language** strzałkami góra/dół i przełączać
-język strzałkami lewo/prawo.
-
-
-## Najważniejsze polecenia
-
-Uruchomienie testów:
-
-```powershell
-uv run pytest
-```
-
-Sprawdzenie kodu przez Ruff:
-
-```powershell
-uv run ruff check .
-```
-
-Sprawdzenie formatowania:
-
-```powershell
-uv run ruff format --check .
-```
-
-Automatyczne formatowanie:
-
-```powershell
-uv run ruff format .
-```
-
-Sprawdzenie typów:
-
-```powershell
-uv run mypy
-```
-
-Uruchomienie wszystkich hooków pre-commit:
-
-```powershell
 uv run pre-commit run --all-files
 ```
 
-Budowa paczki Pythona:
+Konfiguracja projektu i jego zależności znajduje się w `pyproject.toml`, a rozwiązane wersje w `uv.lock`. Oba pliki należy aktualizować razem. Logika rozgrywki pozostaje niezależna od Pygame, co ułatwia testowanie bez okna graficznego. Więcej zasad współpracy: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```powershell
-uv build
-```
+## 📸 Galeria
 
-Budowa aplikacji wykonywalnej:
+### Menu główne
 
-```powershell
-uv run --group build python scripts/build_executable.py
-```
+![Crystal Scout — menu główne](docs/media/menu.png)
 
-Audyt zależności:
+*Ekran startowy z dostępem do nowej gry, instrukcji i ustawień.*
 
-```powershell
-uv run --group audit pip-audit
-```
+### Ustawienia
 
-## Architektura
+![Crystal Scout — ustawienia](docs/media/settings.png)
 
-Projekt rozwijany jest z naciskiem na oddzielanie **logiki gry** od kodu zależnego od **Pygame**.
+*Rozdzielczość, tryb pełnoekranowy, niezależne suwaki głośności i wybór języka.*
 
-Mechaniki takie jak ruch, kolizje, stan świata czy zasady rozgrywki powinny w miarę możliwości pozostać niezależne od biblioteki odpowiedzialnej za okno, renderowanie i urządzenia wejściowe.
+## 🤖 Wykorzystanie sztucznej inteligencji
 
-Pygame pełni przede wszystkim rolę warstwy odpowiedzialnej za:
+Grafiki i dźwięki wykorzystane w grze oraz część testów automatycznych zostały wygenerowane przy użyciu narzędzi sztucznej inteligencji (AI). Wszystkie testy - niezależnie od sposobu ich powstania - zostały przeze mnie indywidualnie przejrzane.
 
-- obsługę aplikacji i jej cyklu życia,
-- wejście użytkownika,
-- renderowanie,
-- prezentację stanu gry.
+Mimo to mogłem przeoczyć pewne niedociągnięcia. Zachęcam do zgłaszania zauważonych błędów, nieścisłości oraz propozycji usprawnień.
 
-Takie podejście ułatwia testowanie mechanik bez konieczności uruchamiania całego środowiska graficznego oraz ogranicza zależność logiki gry od konkretnego frameworka.
+## 📄 Licencja
 
-Architektura może ewoluować wraz z rozwojem projektu. Nowe abstrakcje powinny pojawiać się wtedy, gdy wynikają z rzeczywistej potrzeby, a nie wyłącznie z przewidywania przyszłych funkcjonalności.
+Kod projektu jest udostępniany na warunkach [licencji MIT](LICENSE). Przed dalszą dystrybucją sprawdź również prawa do dołączonych grafik, muzyki i dźwięków.
 
-## Testy
+---
 
-Projekt wykorzystuje `pytest`.
-
-Testy są podzielone według tego, jaki rodzaj zachowania weryfikują:
-
-- `tests/unit/` - pojedyncze reguły rozgrywki i funkcje pomocnicze, bez Pygame,
-- `tests/integration/` - współpraca aplikacji, renderera, zasobów i wejścia z Pygame,
-- `tests/acceptance/` - scenariusze gotowych poziomów, ich geometria, balans i możliwe trasy.
-
-Test scenariuszowy może działać bez okna Pygame, ale nadal należy do `acceptance`,
-jeżeli weryfikuje wymaganie dotyczące całej mapy zamiast jednej reguły.
-Nie tworzymy osobnego katalogu `smoke`; przyszły pełny przebieg kampanii również będzie
-scenariuszem akceptacyjnym.
-
-Testy uruchamiane są poleceniem:
-
-```powershell
-uv run pytest
-```
-
-## Coverage
-
-Coverage jest mierzone automatycznie podczas uruchamiania testów.
-
-Projekt wykorzystuje również **branch coverage**, dzięki czemu pomiar uwzględnia nie tylko wykonanie poszczególnych linii kodu, ale również różne ścieżki wykonania.
-
-Minimalny wymagany poziom coverage wynosi:
-
-```text
-80%
-```
-
-Próg ten jest zabezpieczeniem przed znaczącym pogorszeniem pokrycia testami podczas dalszego rozwoju projektu.
-
-Nie traktujemy 100% coverage jako celu samego w sobie. Ważniejsze jest testowanie istotnych zachowań, przypadków brzegowych i potencjalnych regresji niż tworzenie testów wyłącznie dla podniesienia statystyki.
-
-Jeżeli całkowite coverage spadnie poniżej ustalonego progu, `pytest` zakończy się błędem.
-
-## Kontrola jakości
-
-Projekt korzysta z kilku uzupełniających się narzędzi:
-
-- **Ruff** - linting i formatowanie kodu,
-- **mypy** - statyczne sprawdzanie typów,
-- **pytest** - testy automatyczne,
-- **pytest-cov** - pomiar coverage,
-- **pre-commit** - automatyczne uruchamianie wybranych kontroli przed commitem.
-
-Przed utworzeniem większego commita warto uruchomić:
-
-```powershell
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy
-uv run pytest
-```
-
-Pełny zestaw hooków można również sprawdzić ręcznie:
-
-```powershell
-uv run pre-commit run --all-files
-```
-
-## Zarządzanie zależnościami
-
-Zależności projektu są definiowane w `pyproject.toml`.
-
-Dokładnie rozwiązane wersje znajdują się w `uv.lock`, dzięki czemu środowisko można odtworzyć w powtarzalny sposób.
-
-Przykładowe polecenia:
-
-```powershell
-uv add nazwa-pakietu
-uv add --dev nazwa-pakietu
-uv sync
-```
-
-Po zmianie zależności należy commitować zarówno odpowiednie zmiany w `pyproject.toml`, jak i zaktualizowany `uv.lock`.
-
-Lokalne środowisko `.venv` nie powinno być dodawane do repozytorium.
-
-## Budowanie projektu
-
-Projekt obsługuje dwa rodzaje buildu.
-
-### Paczka Pythona
-
-```powershell
-uv build
-```
-
-Polecenie tworzy standardowe artefakty dystrybucyjne Pythona w katalogu `dist/`.
-
-### Aplikacja wykonywalna
-
-```powershell
-uv run --group build python scripts/build_executable.py
-```
-
-Do przygotowania wersji wykonywalnej wykorzystywany jest **PyInstaller**.
-
-PyInstaller buduje aplikację dla systemu, na którym jest uruchamiany. Nie jest cross-compilerem, dlatego przykładowo wersję Windows należy budować w środowisku Windows.
-
-## Rozwój projektu
-
-Przy dodawaniu nowych funkcjonalności warto trzymać się kilku podstawowych zasad:
-
-- logikę gry utrzymywać możliwie niezależnie od Pygame,
-- dodawać testy razem z nowymi zachowaniami i poprawkami błędów,
-- nie tworzyć abstrakcji bez konkretnej potrzeby,
-- utrzymywać małe i spójne commity,
-- uruchamiać narzędzia kontroli jakości przed commitem,
-- aktualizować dokumentację wtedy, gdy zmienia się sposób uruchamiania, budowania lub rozwijania projektu.
-
-Szczegółowa struktura kodu może zmieniać się wraz z rozwojem gry. README opisuje przede wszystkim stabilne zasady i sposób pracy z projektem, a nie aktualny układ implementacji.
+[![Polski](docs/media/flags/pl-active.png "Polski — aktualny język")](README.md) [![English](docs/media/flags/gb.png "English")](README.en.md)
