@@ -27,6 +27,10 @@ def cleanup_pygame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[
     monkeypatch.setenv("APPDATA", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
 
+    # The dummy driver reports a small desktop; use a fixed desktop that fits all presets.
+    # Tests for small monitors override this value explicitly.
+    monkeypatch.setattr(pygame.display, "get_desktop_sizes", lambda: [(3840, 2160)])
+
     yield
 
     pygame.quit()

@@ -1,4 +1,5 @@
 import logging
+import os
 from dataclasses import replace
 from pathlib import Path
 
@@ -11,7 +12,11 @@ from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.audio import AudioManager
 from crystal_scout.pygame_app.config import FPS, GAME_TITLE
 from crystal_scout.pygame_app.cursor import MouseCursor
-from crystal_scout.pygame_app.display import DisplaySettings, available_resolutions
+from crystal_scout.pygame_app.display import (
+    DisplaySettings,
+    available_resolutions,
+    fit_window_size,
+)
 from crystal_scout.pygame_app.gameplay_audio import GameplayAudioReactions, GameplayAudioSnapshot
 from crystal_scout.pygame_app.input import read_player_input
 from crystal_scout.pygame_app.instructions import InstructionsScreen
@@ -49,7 +54,6 @@ class Game:
             # A saved mode can become unavailable after a monitor change.
             self.preferences = replace(self.preferences, display=DisplaySettings())
             self.screen = self._set_display_mode(self.display_settings)
-        pygame.display.set_caption(GAME_TITLE)
 
         self.renderer = Renderer(self.screen, self.localizer)
 
@@ -86,14 +90,25 @@ class Game:
 
     @staticmethod
     def _set_display_mode(settings: DisplaySettings) -> pygame.Surface:
-        flags = pygame.FULLSCREEN if settings.fullscreen else 0
+        if settings.fullscreen:
+            surface = pygame.display.set_mode(settings.window_size, flags=pygame.FULLSCREEN)
+        else:
+            # Recreate the window so it cannot retain its previous position.
+            os.environ["SDL_VIDEO_CENTERED"] = "1"
+            if pygame.display.get_surface() is not None:
+                pygame.display.quit()
+                pygame.display.init()
 
-        return pygame.display.set_mode(settings.window_size, flags=flags)
+            desktop = pygame.display.get_desktop_sizes()[0]
+            size = fit_window_size(settings.window_size, desktop)
+            surface = pygame.display.set_mode(size, display=0)
+
+        pygame.display.set_caption(GAME_TITLE)
+
+        return surface
 
     def _available_resolutions(self) -> tuple[tuple[int, int], ...]:
-        return available_resolutions(
-            tuple(pygame.display.get_desktop_sizes()), self.display_settings.window_size
-        )
+        return available_resolutions(self.display_settings.window_size)
 
     @property
     def state(self) -> GameState:

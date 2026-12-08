@@ -17,8 +17,12 @@ def test_reference_screen_layout_separates_hud_from_world() -> None:
 @pytest.mark.parametrize(
     ("screen_size", "expected_scale", "expected_hud_height", "expected_panel_size"),
     [
+        ((960, 540), 0.75, 60, (570, 105)),
+        ((1024, 576), 0.8, 64, (608, 112)),
+        ((1280, 720), 1.0, 80, (760, 140)),
         ((1600, 900), 1.25, 100, (950, 175)),
         ((1920, 1080), 1.5, 120, (1140, 210)),
+        ((1920, 1200), 1.5, 120, (1140, 210)),
         ((2560, 1440), 2.0, 160, (1520, 280)),
     ],
 )

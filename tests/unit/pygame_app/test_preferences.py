@@ -5,7 +5,7 @@ from typing import cast
 
 import pytest
 
-from crystal_scout.pygame_app.display import DisplaySettings, available_resolutions
+from crystal_scout.pygame_app.display import DisplaySettings
 from crystal_scout.pygame_app.localization import DEFAULT_LANGUAGE
 from crystal_scout.pygame_app.preferences import Preferences, PreferencesStore
 
@@ -74,20 +74,6 @@ def test_out_of_range_volume_is_rejected(value: float) -> None:
 
     # Assert
     assert "music_volume" in str(error.value)
-
-
-def test_resolution_options_are_filtered_and_keep_current() -> None:
-    # Arrange
-    desktop_sizes = ((1920, 1080),)
-    current_resolution = (1366, 768)
-
-    # Act
-    filtered = available_resolutions(desktop_sizes, current_resolution)
-    unfiltered = available_resolutions((), (1280, 720))
-
-    # Assert
-    assert filtered == ((1280, 720), (1600, 900), (1920, 1080), (1366, 768))
-    assert unfiltered[-1] == (2560, 1440)
 
 
 def test_language_is_persisted(tmp_path: Path) -> None:
