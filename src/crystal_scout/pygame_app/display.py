@@ -3,9 +3,12 @@ from dataclasses import dataclass
 DEFAULT_WINDOW_SIZE = (1280, 720)
 
 RESOLUTION_PRESETS: tuple[tuple[int, int], ...] = (
+    (960, 540),
+    (1024, 576),
     DEFAULT_WINDOW_SIZE,
     (1600, 900),
     (1920, 1080),
+    (1920, 1200),
     (2560, 1440),
 )
 
@@ -25,19 +28,19 @@ class DisplaySettings:
 DEFAULT_DISPLAY_SETTINGS = DisplaySettings()
 
 
-def available_resolutions(
-    desktop_sizes: tuple[tuple[int, int], ...],
-    current: tuple[int, int],
-) -> tuple[tuple[int, int], ...]:
-    """Offer presets fitting the current monitor, plus the active size."""
+def available_resolutions(current: tuple[int, int]) -> tuple[tuple[int, int], ...]:
+    """Keep every preset and any previously saved custom resolution."""
 
-    if not desktop_sizes:
-        allowed = RESOLUTION_PRESETS
-    else:
-        max_width = max(size[0] for size in desktop_sizes)
-        max_height = max(size[1] for size in desktop_sizes)
-        allowed = tuple(
-            size for size in RESOLUTION_PRESETS if size[0] <= max_width and size[1] <= max_height
-        )
+    return tuple(dict.fromkeys((*RESOLUTION_PRESETS, current)))
 
-    return tuple(dict.fromkeys((*allowed, current)))
+
+def fit_window_size(requested: tuple[int, int], desktop: tuple[int, int]) -> tuple[int, int]:
+    """Leave room for window decorations and the taskbar without stretching."""
+
+    width, height = requested
+    desktop_width, desktop_height = desktop
+    max_width = max(1, desktop_width - 32)
+    max_height = max(1, desktop_height - 80)
+    scale = min(1.0, max_width / width, max_height / height)
+
+    return max(1, int(width * scale)), max(1, int(height * scale))

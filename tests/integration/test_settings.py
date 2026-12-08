@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pygame
@@ -5,7 +6,8 @@ import pytest
 
 from crystal_scout.gameplay.player import PlayerInput
 from crystal_scout.pygame_app.app import Game
-from crystal_scout.pygame_app.display import DisplaySettings
+from crystal_scout.pygame_app.config import GAME_TITLE
+from crystal_scout.pygame_app.display import RESOLUTION_PRESETS, DisplaySettings
 from crystal_scout.pygame_app.preferences import Preferences, PreferencesStore
 from crystal_scout.pygame_app.screens import ScreenId
 from crystal_scout.pygame_app.settings import SettingsAction, SettingsScreen
@@ -158,6 +160,85 @@ def test_resolution_change_rebinds_all_viewports(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("fake_audio")
+def test_small_desktop_keeps_all_resolution_options(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    monkeypatch.setattr(pygame.display, "get_desktop_sizes", lambda: [(1366, 768)])
+    game = Game(settings_path=tmp_path / "settings.json")
+    pygame.event.clear()
+    open_settings_from_menu(game)
+    expected_sizes = RESOLUTION_PRESETS
+    selected_sizes = []
+    window_sizes = []
+
+    # Act
+    press_key(game, pygame.K_LEFT)
+    press_key(game, pygame.K_LEFT)
+    for index in range(len(expected_sizes)):
+        if index:
+            press_key(game, pygame.K_RIGHT)
+        selected_sizes.append(game.display_settings.window_size)
+        window_sizes.append(game.screen.get_size())
+    saved_mode = game.preferences_store.load().display
+
+    # Assert
+    assert game.settings_screen.resolutions == expected_sizes
+    assert tuple(selected_sizes) == expected_sizes
+    assert window_sizes[:2] == [(960, 540), (1024, 576)]
+    assert all(width <= 1334 and height <= 688 for width, height in window_sizes)
+    assert game.settings_screen.display_settings == saved_mode
+    assert saved_mode == DisplaySettings((2560, 1440))
+
+
+@pytest.mark.parametrize("previous_mode", [None, "windowed", "fullscreen"])
+def test_windowed_mode_creates_centered_window(
+    monkeypatch: pytest.MonkeyPatch, previous_mode: str | None
+) -> None:
+    # Arrange
+    pygame.init()
+    if previous_mode is not None:
+        flags = pygame.FULLSCREEN if previous_mode == "fullscreen" else 0
+        pygame.display.set_mode((960, 540), flags=flags)
+    monkeypatch.setenv("SDL_VIDEO_CENTERED", "0")
+    monkeypatch.setattr(pygame.display, "get_desktop_sizes", lambda: [(1920, 1080)])
+    calls: list[str] = []
+    mode_calls: list[tuple[tuple[int, int], int, int, str | None]] = []
+    real_quit = pygame.display.quit
+    real_init = pygame.display.init
+    real_set_mode = pygame.display.set_mode
+
+    def quit_display() -> None:
+        calls.append("quit")
+        real_quit()
+
+    def init_display() -> None:
+        calls.append("init")
+        real_init()
+
+    def set_mode(size: tuple[int, int], flags: int = 0, display: int = 0) -> pygame.Surface:
+        calls.append("set_mode")
+        mode_calls.append((size, flags, display, os.environ.get("SDL_VIDEO_CENTERED")))
+
+        return real_set_mode(size, flags=flags, display=display)
+
+    monkeypatch.setattr(pygame.display, "quit", quit_display)
+    monkeypatch.setattr(pygame.display, "init", init_display)
+    monkeypatch.setattr(pygame.display, "set_mode", set_mode)
+    settings = DisplaySettings((2560, 1440))
+    expected_calls = ["set_mode"] if previous_mode is None else ["quit", "init", "set_mode"]
+
+    # Act
+    surface = Game._set_display_mode(settings)
+
+    # Assert
+    assert calls == expected_calls
+    assert mode_calls == [((1777, 1000), 0, 0, "1")]
+    assert surface.get_size() == (1777, 1000)
+    assert pygame.display.get_caption()[0] == GAME_TITLE
+
+
+@pytest.mark.usefixtures("fake_audio")
 def test_unavailable_saved_display_mode_uses_defaults_but_keeps_other_preferences(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -171,10 +252,11 @@ def test_unavailable_saved_display_mode_uses_defaults_but_keeps_other_preference
     PreferencesStore(settings_path).save(saved_preferences)
     real_set_mode = pygame.display.set_mode
 
-    def set_mode(size: tuple[int, int], flags: int = 0) -> pygame.Surface:
+    def set_mode(size: tuple[int, int], flags: int = 0, display: int = 0) -> pygame.Surface:
         if size == (1600, 900):
             raise pygame.error("Saved mode is unavailable")
-        return real_set_mode(size, flags=flags)
+
+        return real_set_mode(size, flags=flags, display=display)
 
     monkeypatch.setattr(pygame.display, "set_mode", set_mode)
 
@@ -228,10 +310,11 @@ def test_failed_display_mode_keeps_previous_configuration(
     monkeypatch.setattr(game.preferences_store, "save", saves.append)
     real_set_mode = pygame.display.set_mode
 
-    def set_mode(size: tuple[int, int], flags: int = 0) -> pygame.Surface:
+    def set_mode(size: tuple[int, int], flags: int = 0, display: int = 0) -> pygame.Surface:
         if size == (1600, 900):
             raise pygame.error("Unsupported mode")
-        return real_set_mode(size, flags=flags)
+
+        return real_set_mode(size, flags=flags, display=display)
 
     monkeypatch.setattr(pygame.display, "set_mode", set_mode)
 
