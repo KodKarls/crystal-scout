@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        # 💎 Crystal Scout — Feature Request
+        # 💎 Crystal Scout - Feature Request
 
         Thank you for helping shape the future of **Crystal Scout**!
         Describe your idea and explain how it could improve the game.
@@ -37,10 +37,12 @@ body:
         - Crystals and scoring
         - Collisions
         - Levels and maps
+        - Game states and progression
         - UI / HUD
         - Audio and visual effects
         - Performance
         - Architecture and code quality
+        - Installation and dependencies
         - Other
     validations:
       required: true
@@ -68,7 +70,7 @@ body:
       description: Describe how the feature could work.
       placeholder: The feature could work as follows...
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: alternatives
@@ -81,8 +83,8 @@ body:
     id: acceptance-criteria
     attributes:
       label: Acceptance criteria
-      description: What conditions should be met to consider this feature complete?
-      placeholder: |
+      description: Edit this checklist to define the conditions for completing the feature.
+      value: |
         - [ ] The feature works as described.
         - [ ] Existing functionality remains unaffected.
         - [ ] Relevant tests have been added.

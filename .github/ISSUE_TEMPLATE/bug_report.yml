@@ -1,4 +1,3 @@
-
 name: "🐛 Bug Report"
 description: Report a bug or unexpected behavior in Crystal Scout.
 title: "[BUG] "
@@ -8,8 +7,14 @@ body:
   - type: markdown
     attributes:
       value: |
+        # 💎 Crystal Scout - Bug Report
+
         Thank you for helping improve **Crystal Scout**!
         Please provide enough information to reproduce the issue.
+
+        ---
+
+        ## 📋 Issue overview
 
   - type: textarea
     id: description
@@ -29,22 +34,50 @@ body:
         - Gameplay
         - Player and controls
         - Enemies
+        - Crystals and scoring
         - Collisions
         - Levels and maps
+        - Game states and progression
         - UI / HUD
+        - Audio and visual effects
         - Performance
+        - Architecture and code quality
+        - Installation and dependencies
         - Other
     validations:
       required: true
+
+  - type: dropdown
+    id: reproducibility
+    attributes:
+      label: Reproducibility
+      description: How often does the issue occur?
+      options:
+        - Always
+        - Frequently
+        - Sometimes
+        - Rarely
+        - Only once
+        - Unknown
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## 🔍 Bug reproduction
 
   - type: textarea
     id: reproduction
     attributes:
       label: Steps to reproduce
-      value: |
-        1.
-        2.
-        3.
+      description: Describe how to reproduce the issue.
+      placeholder: |
+        1. Launch the game.
+        2. Start a new mission.
+        3. Observe the unexpected behavior.
     validations:
       required: true
 
@@ -55,6 +88,13 @@ body:
       placeholder: What should happen instead?
     validations:
       required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## 💻 Technical environment
 
   - type: dropdown
     id: operating-system
@@ -69,10 +109,27 @@ body:
       required: true
 
   - type: input
+    id: game-version
+    attributes:
+      label: Game version
+      description: Provide the game version, branch or commit hash.
+      placeholder: v0.1.0 / main / a1b2c3d
+    validations:
+      required: true
+
+  - type: input
     id: environment
     attributes:
       label: Environment
-      placeholder: Python 3.12, Pygame 2.6.1, game version / commit
+      description: Provide Python and Pygame versions.
+      placeholder: Python 3.12 / Pygame 2.6.1
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## 📎 Additional information
 
   - type: textarea
     id: additional-information
