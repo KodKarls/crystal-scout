@@ -1,0 +1,109 @@
+name: "✨ Feature Request"
+description: Suggest a new feature or improvement for Crystal Scout.
+title: "[FEATURE] "
+labels: ["enhancement"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # 💎 Crystal Scout — Feature Request
+
+        Thank you for helping shape the future of **Crystal Scout**!
+        Describe your idea and explain how it could improve the game.
+
+        ---
+
+        ## 📋 Feature overview
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Feature description
+      description: Describe the feature you would like to introduce.
+      placeholder: I would like to introduce...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: game-area
+    attributes:
+      label: Game area
+      description: Which part of the game would this feature affect?
+      options:
+        - Gameplay
+        - Player and controls
+        - Enemies
+        - Crystals and scoring
+        - Collisions
+        - Levels and maps
+        - UI / HUD
+        - Audio and visual effects
+        - Performance
+        - Architecture and code quality
+        - Other
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## 🎯 Motivation and design
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: Why should this feature be implemented?
+      placeholder: This feature would improve the game by...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed-solution
+    attributes:
+      label: Proposed solution
+      description: Describe how the feature could work.
+      placeholder: The feature could work as follows...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe any alternative solutions you have considered.
+      placeholder: Another possible approach would be...
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: What conditions should be met to consider this feature complete?
+      placeholder: |
+        - [ ] The feature works as described.
+        - [ ] Existing functionality remains unaffected.
+        - [ ] Relevant tests have been added.
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## 📎 Additional information
+
+  - type: textarea
+    id: additional-information
+    attributes:
+      label: Additional information
+      placeholder: Screenshots, sketches, diagrams, references or technical notes...
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have checked for similar existing issues.
+          required: true
