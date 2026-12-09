@@ -1,0 +1,89 @@
+
+name: "🐛 Bug Report"
+description: Report a bug or unexpected behavior in Crystal Scout.
+title: "[BUG] "
+labels: ["bug"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **Crystal Scout**!
+        Please provide enough information to reproduce the issue.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Describe the bug and what happened.
+      placeholder: The player gets stuck when...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: game-area
+    attributes:
+      label: Game area
+      description: Which part of the game is affected?
+      options:
+        - Gameplay
+        - Player and controls
+        - Enemies
+        - Collisions
+        - Levels and maps
+        - UI / HUD
+        - Performance
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      placeholder: What should happen instead?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Python 3.12, Pygame 2.6.1, game version / commit
+
+  - type: textarea
+    id: additional-information
+    attributes:
+      label: Additional information
+      placeholder: Screenshots, logs or other useful information...
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have checked for similar existing issues.
+          required: true
